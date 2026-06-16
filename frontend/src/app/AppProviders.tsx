@@ -1,0 +1,67 @@
+import { Global, ThemeProvider } from "@emotion/react";
+import type { ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { Provider } from "react-redux";
+import {
+  darkTheme,
+  lightTheme,
+  type ColorSchemeType,
+} from "../constants/theme";
+import { store } from "../store";
+import { useAppSelector } from "../store/hooks";
+import { selectThemeMode } from "../store/slices/themeSlice";
+import { createGlobalStyle } from "../shared/styles/globalStyle";
+
+type AppProvidersPropsType = {
+  children: ReactNode;
+};
+
+function getSystemColorScheme(): ColorSchemeType {
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  ) {
+    return "dark";
+  }
+
+  return "light";
+}
+
+function ThemeRuntimeProvider({ children }: AppProvidersPropsType) {
+  const mode = useAppSelector(selectThemeMode);
+  const [systemScheme, setSystemScheme] = useState<ColorSchemeType>(
+    getSystemColorScheme,
+  );
+
+  useEffect(() => {
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = () => setSystemScheme(getSystemColorScheme());
+
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener("change", handleChange);
+    };
+  }, []);
+
+  const activeScheme = mode === "system" ? systemScheme : mode;
+  const theme = useMemo(
+    () => (activeScheme === "dark" ? darkTheme : lightTheme),
+    [activeScheme],
+  );
+
+  return (
+    <ThemeProvider theme={theme}>
+      <Global styles={createGlobalStyle(theme)} />
+      {children}
+    </ThemeProvider>
+  );
+}
+
+export function AppProviders({ children }: AppProvidersPropsType) {
+  return (
+    <Provider store={store}>
+      <ThemeRuntimeProvider>{children}</ThemeRuntimeProvider>
+    </Provider>
+  );
+}
