@@ -1,0 +1,10 @@
+{
+  "name": "lowcode-platform",
+  "private": true,
+  "version": "0.0.0",
+  "packageManager": "yarn@1.22.22",
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev.ps1",
+    "dev:frontend": "yarn --cwd frontend dev"
+  }
+}
