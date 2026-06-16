@@ -7,7 +7,7 @@ description: Use for MySQL schema design, migrations, indexes, query review, JSO
 
 ## Work
 
-1. Read `AGENTS.md`; read `低代码平台开发文档.md` when changing core tables.
+1. Read `AGENTS.md`; wait for `docs/architecture/平台统筹.md` when schema work depends on cross-module ownership or phase decisions.
 2. Use MySQL 8.0, InnoDB, and `utf8mb4`.
 3. Prefer explicit core tables for users, roles, departments, forms, form versions, records, action flows, workflow definitions, workflow instances, tasks, logs, and settings.
 4. Use JSON columns for flexible schemas and step definitions, but do not rely on JSON-only filtering for high-frequency list pages or permission checks.

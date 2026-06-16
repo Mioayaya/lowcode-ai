@@ -7,7 +7,7 @@ description: Use for implementing or modifying the React TypeScript frontend of 
 
 ## Work
 
-1. Read `AGENTS.md`; read `低代码平台开发文档.md` when changing user-facing platform workflows.
+1. Read `AGENTS.md` and `frontend/README.md` before frontend work.
 2. Use the existing frontend stack: React, TypeScript, Vite, React Router, TanStack Query, Zustand, React Hook Form, Zod, and Ant Design or Arco Design.
 3. Keep feature code under domain modules such as `auth`, `form-designer`, `form-runtime`, `action-flow`, `workflow`, and `admin`.
 4. Keep generated API types and request clients in `shared/api`; avoid scattering raw fetch calls.
