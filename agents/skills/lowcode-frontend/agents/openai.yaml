@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode Frontend"
+  short_description: "React frontend implementation for the low-code platform."
+  default_prompt: "Use $lowcode-frontend to implement a React frontend feature for the low-code platform."

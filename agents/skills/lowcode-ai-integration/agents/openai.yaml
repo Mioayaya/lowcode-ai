@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode AI Integration"
+  short_description: "OpenAI-assisted generation workflows with human approval."
+  default_prompt: "Use $lowcode-ai-integration to design or implement AI-assisted low-code features."

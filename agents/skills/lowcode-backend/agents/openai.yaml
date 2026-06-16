@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode Backend"
+  short_description: "Go backend implementation for the low-code platform."
+  default_prompt: "Use $lowcode-backend to implement a Go backend feature for the low-code platform."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode Product"
+  short_description: "Requirements slicing and acceptance criteria for MVP scope."
+  default_prompt: "Use $lowcode-product to break down a low-code platform requirement."

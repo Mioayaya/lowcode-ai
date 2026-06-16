@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode DBA"
+  short_description: "MySQL schema, indexing, and migration design."
+  default_prompt: "Use $lowcode-dba to design or review database changes for the low-code platform."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode QA"
+  short_description: "Test strategy and automation for core platform workflows."
+  default_prompt: "Use $lowcode-qa to create tests for a low-code platform workflow."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode Security"
+  short_description: "Permission, audit, data protection, and AI compliance review."
+  default_prompt: "Use $lowcode-security to review security risks in the low-code platform."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode Git"
+  short_description: "Git workflow, commit, diff, and PR guidance."
+  default_prompt: "Use $lowcode-git to prepare a clean commit or PR summary."

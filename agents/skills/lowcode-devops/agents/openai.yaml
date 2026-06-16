@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode DevOps"
+  short_description: "Local environment, Docker, CI, deployment, and observability."
+  default_prompt: "Use $lowcode-devops to set up or review low-code platform infrastructure."

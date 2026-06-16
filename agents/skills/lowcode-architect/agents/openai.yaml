@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode Architect"
+  short_description: "Architecture and domain boundary design for the low-code platform."
+  default_prompt: "Use $lowcode-architect to design a low-code platform module or architecture decision."

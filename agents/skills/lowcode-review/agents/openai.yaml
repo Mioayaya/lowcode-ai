@@ -1,0 +1,4 @@
+interface:
+  display_name: "LowCode Review"
+  short_description: "Code review focused on correctness, security, and regressions."
+  default_prompt: "Use $lowcode-review to review a low-code platform change."
