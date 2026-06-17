@@ -5,6 +5,7 @@
   "packageManager": "yarn@1.22.22",
   "scripts": {
     "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev.ps1",
-    "dev:frontend": "yarn --cwd frontend dev"
+    "dev:frontend": "yarn --cwd frontend dev",
+    "dev:backend": "powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/dev-backend.ps1"
   }
 }

@@ -20,6 +20,9 @@ backend/bin/
 backend/tmp/
 backend/build/
 backend/dist/
+backend/.gocache/
+backend/.gomodcache/
+backend/.codex/gocache/
 *.exe
 *.test
 *.out

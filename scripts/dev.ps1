@@ -21,7 +21,8 @@ function Add-Service {
     [string] $Name,
     [string] $Workdir,
     [string] $Command,
-    [string[]] $Arguments
+    [string[]] $Arguments,
+    [string[]] $Urls = @()
   )
 
   $Services.Add([pscustomobject]@{
@@ -29,7 +30,21 @@ function Add-Service {
     Workdir = $Workdir;
     Command = $Command;
     Arguments = $Arguments;
+    Urls = $Urls;
   });
+}
+
+function Receive-ServiceJob {
+  param([object] $Job)
+
+  $ReceiveErrors = @();
+  Receive-Job $Job -ErrorAction SilentlyContinue -ErrorVariable ReceiveErrors | ForEach-Object {
+    Write-Host "[$($Job.Name)] $_";
+  }
+
+  foreach ($ReceiveError in $ReceiveErrors) {
+    Write-Host "[$($Job.Name)] $($ReceiveError.Exception.Message)";
+  }
 }
 
 $Yarn = Get-CommandSource @("yarn.cmd", "yarn");
@@ -38,7 +53,8 @@ if ((Test-Path (Join-Path $Root "frontend/package.json")) -and $Yarn) {
     -Name "frontend" `
     -Workdir $Root `
     -Command $Yarn `
-    -Arguments @("--cwd", "frontend", "dev");
+    -Arguments @("--cwd", "frontend", "dev") `
+    -Urls @("http://localhost:5173/");
 }
 
 $Go = Get-CommandSource @("go.exe", "go");
@@ -47,7 +63,8 @@ if ((Test-Path (Join-Path $Root "backend/go.mod")) -and $Go) {
     -Name "backend" `
     -Workdir (Join-Path $Root "backend") `
     -Command $Go `
-    -Arguments @("run", "./cmd/server");
+    -Arguments @("run", "./cmd/server") `
+    -Urls @("http://localhost:8080/");
 }
 
 $Docker = Get-CommandSource @("docker.exe", "docker");
@@ -80,6 +97,18 @@ Write-Host "Starting services:";
 foreach ($Service in $Services) {
   Write-Host " - $($Service.Name)";
 }
+
+$ServicesWithUrls = $Services | Where-Object { $_.Urls.Count -gt 0 };
+if ($ServicesWithUrls) {
+  Write-Host "";
+  Write-Host "Links:";
+  foreach ($Service in $ServicesWithUrls) {
+    foreach ($Url in $Service.Urls) {
+      Write-Host " - $($Service.Name): $Url";
+    }
+  }
+}
+
 Write-Host "";
 Write-Host "Press Ctrl+C to stop all managed services.";
 Write-Host "";
@@ -96,6 +125,12 @@ try {
       )
 
       Set-Location $Workdir;
+
+      if (Test-Path (Join-Path $Workdir "go.mod")) {
+        $env:GOCACHE = Join-Path $Workdir ".gocache";
+        $env:GOMODCACHE = Join-Path $Workdir ".gomodcache";
+      }
+
       & $Command @Arguments;
 
       if ($null -ne $LASTEXITCODE -and $LASTEXITCODE -ne 0) {
@@ -106,9 +141,7 @@ try {
 
   while ($true) {
     foreach ($Job in $Jobs) {
-      Receive-Job $Job | ForEach-Object {
-        Write-Host "[$($Job.Name)] $_";
-      }
+      Receive-ServiceJob $Job;
     }
 
     $RunningJobs = $Jobs | Where-Object { $_.State -eq "Running" };
@@ -121,9 +154,7 @@ try {
 }
 finally {
   foreach ($Job in $Jobs) {
-    Receive-Job $Job | ForEach-Object {
-      Write-Host "[$($Job.Name)] $_";
-    }
+    Receive-ServiceJob $Job;
 
     if ($Job.State -eq "Running") {
       Stop-Job $Job;
