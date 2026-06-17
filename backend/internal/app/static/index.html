@@ -211,6 +211,21 @@
           <td><code>/api/auth/permissions</code></td>
           <td>当前用户权限列表。需要 <code>Authorization: Bearer &lt;token&gt;</code>。</td>
         </tr>
+        <tr>
+          <td><span class="method">GET</span></td>
+          <td><code>/api/admin/auth/users</code></td>
+          <td>后台用户列表，用于给用户分配角色。需要系统管理员。</td>
+        </tr>
+        <tr>
+          <td><span class="method">GET/POST/PUT/DELETE</span></td>
+          <td><code>/api/admin/auth/roles</code></td>
+          <td>后台角色管理。内置 <code>system_admin</code> 角色不可删除。</td>
+        </tr>
+        <tr>
+          <td><span class="method">GET/POST/PUT/DELETE</span></td>
+          <td><code>/api/admin/auth/permissions</code></td>
+          <td>后台权限管理。内置 <code>system:admin:all</code> 权限不可删除。</td>
+        </tr>
       </tbody>
     </table>
 
@@ -218,6 +233,7 @@
     <ul>
       <li>新增或变更接口时，同步更新 <code>openapi.json</code>。</li>
       <li>后端统一响应结构为 <code>code</code>、<code>message</code>、<code>data</code>、<code>requestId</code>。</li>
+      <li>后台当前采用 5 个粗粒度权限：RBAC 管理、表单和应用管理、动作流管理、审批流管理、后台查看。</li>
       <li>业务接口必须在后端做权限校验，前端权限只用于体验优化。</li>
     </ul>
   </main>

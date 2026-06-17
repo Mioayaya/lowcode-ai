@@ -16,10 +16,13 @@ with Gin, GORM, and MySQL 8.0.
 
 2. Copy `backend/.env.example` to `backend/.env` and update the password if needed.
 
-3. Apply the first migration:
+3. Apply the migrations:
 
    ```powershell
    mysql -u lowcode -p lowcode < backend/migrations/000001_init_auth.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000002_require_user_email.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000003_seed_system_admin_rbac.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000004_system_settings.up.sql
    ```
 
 4. Start the backend:

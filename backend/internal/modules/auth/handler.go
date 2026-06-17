@@ -116,10 +116,26 @@ func (h Handler) writeError(ctx *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrInvalidCredentials):
 		response.Error(ctx, http.StatusUnauthorized, "INVALID_CREDENTIALS", "account or password is incorrect")
+	case errors.Is(err, ErrInvalidRequest):
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
 	case errors.Is(err, ErrUserExists):
 		response.Error(ctx, http.StatusConflict, "USER_ALREADY_EXISTS", "username or email already exists")
 	case errors.Is(err, ErrWeakPassword):
 		response.Error(ctx, http.StatusBadRequest, "WEAK_PASSWORD", "password does not meet requirements")
+	case errors.Is(err, ErrForbidden):
+		response.Error(ctx, http.StatusForbidden, "FORBIDDEN", "permission denied")
+	case errors.Is(err, ErrProtectedRole):
+		response.Error(ctx, http.StatusBadRequest, "PROTECTED_ROLE", "system administrator role cannot be deleted")
+	case errors.Is(err, ErrProtectedPermission):
+		response.Error(ctx, http.StatusBadRequest, "PROTECTED_PERMISSION", "system administrator permission cannot be changed")
+	case errors.Is(err, ErrProtectedUser):
+		response.Error(ctx, http.StatusBadRequest, "PROTECTED_USER", "protected user cannot be changed")
+	case errors.Is(err, ErrUserNotFound):
+		response.Error(ctx, http.StatusNotFound, "USER_NOT_FOUND", "user not found")
+	case errors.Is(err, ErrRoleNotFound):
+		response.Error(ctx, http.StatusNotFound, "ROLE_NOT_FOUND", "role not found")
+	case errors.Is(err, ErrPermissionNotFound):
+		response.Error(ctx, http.StatusNotFound, "PERMISSION_NOT_FOUND", "permission not found")
 	default:
 		response.Error(ctx, http.StatusInternalServerError, "INTERNAL_ERROR", "internal server error")
 	}

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"net/http"
@@ -11,6 +12,7 @@ import (
 
 	"lowcode/backend/internal/config"
 	"lowcode/backend/internal/middleware"
+	adminmodule "lowcode/backend/internal/modules/admin"
 	"lowcode/backend/internal/modules/auth"
 	"lowcode/backend/internal/response"
 )
@@ -39,6 +41,11 @@ func New(cfg config.Config) (*App, error) {
 
 	if err := sqlDB.Ping(); err != nil {
 		return nil, fmt.Errorf("ping mysql: %w", err)
+	}
+
+	adminService := adminmodule.NewService(gormDB)
+	if err := adminService.EnsureSystemSettings(context.Background()); err != nil {
+		return nil, fmt.Errorf("ensure system settings: %w", err)
 	}
 
 	return &App{
@@ -78,6 +85,12 @@ func (a *App) Router() http.Handler {
 	authHandler := auth.NewHandler(authService)
 	authGroup := api.Group("/auth")
 	authHandler.RegisterRoutes(authGroup, authMiddleware.RequireAuth())
+	adminAuthGroup := api.Group("/admin/auth")
+	authHandler.RegisterAdminRoutes(adminAuthGroup, authMiddleware.RequireAuth())
+	adminService := adminmodule.NewService(a.db)
+	adminHandler := adminmodule.NewHandler(adminService, authService)
+	adminGroup := api.Group("/admin")
+	adminHandler.RegisterRoutes(adminGroup, authMiddleware.RequireAuth())
 
 	api.GET("/health/live", func(ctx *gin.Context) {
 		response.OK(ctx, gin.H{"status": "ok"})

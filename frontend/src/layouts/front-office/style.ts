@@ -11,7 +11,7 @@ const fixedPanelBase = (theme: ThemeTokenType) => ({
   borderColor: theme.colors.border,
 });
 
-export const FrontOfficeLayoutDiv = styled.div(({ theme }) => ({
+export const AppShellLayoutDiv = styled.div(({ theme }) => ({
   minHeight: "100vh",
   display: "grid",
   gridTemplateColumns: `${sidebarWidth}px minmax(0, 1fr)`,
@@ -20,7 +20,7 @@ export const FrontOfficeLayoutDiv = styled.div(({ theme }) => ({
   background: theme.colors.appBg,
 }));
 
-export const FrontOfficeBrandSection = styled.section(({ theme }) => ({
+export const AppShellBrandSection = styled.section(({ theme }) => ({
   ...fixedPanelBase(theme),
   gridColumn: "1",
   gridRow: "1",
@@ -35,7 +35,7 @@ export const FrontOfficeBrandSection = styled.section(({ theme }) => ({
   top: 0,
 }));
 
-export const FrontOfficeLogoLink = styled(Link)(({ theme }) => ({
+export const AppShellLogoLink = styled(Link)(({ theme }) => ({
   display: "grid",
   width: 40,
   height: 40,
@@ -47,7 +47,7 @@ export const FrontOfficeLogoLink = styled(Link)(({ theme }) => ({
   textDecoration: "none",
 }));
 
-export const FrontOfficeBrandTextDiv = styled.div(({ theme }) => ({
+export const AppShellBrandTextDiv = styled.div(({ theme }) => ({
   minWidth: 0,
 
   strong: {
@@ -63,7 +63,7 @@ export const FrontOfficeBrandTextDiv = styled.div(({ theme }) => ({
   },
 }));
 
-export const FrontOfficeTopHeader = styled.header(({ theme }) => ({
+export const AppShellTopHeader = styled.header(({ theme }) => ({
   ...fixedPanelBase(theme),
   gridColumn: "2",
   gridRow: "1",
@@ -77,7 +77,7 @@ export const FrontOfficeTopHeader = styled.header(({ theme }) => ({
   top: 0,
 }));
 
-export const FrontOfficeToolbarSection = styled.section(({ theme }) => ({
+export const AppShellToolbarSection = styled.section(({ theme }) => ({
   display: "flex",
   alignItems: "center",
   gap: 10,
@@ -106,14 +106,14 @@ export const FrontOfficeToolbarSection = styled.section(({ theme }) => ({
   },
 }));
 
-export const FrontOfficeUserButton = styled.button(({ theme }) => ({
+export const AppShellUserButton = styled.button(({ theme }) => ({
   width: 36,
   padding: "0 !important",
   borderRadius: "50% !important",
   color: `${theme.colors.textPrimary} !important`,
 }));
 
-export const FrontOfficeNavAside = styled.aside(({ theme }) => ({
+export const AppShellNavAside = styled.aside(({ theme }) => ({
   ...fixedPanelBase(theme),
   gridColumn: "1",
   gridRow: "2",
@@ -128,14 +128,14 @@ export const FrontOfficeNavAside = styled.aside(({ theme }) => ({
   overflow: "auto",
 }));
 
-export const FrontOfficeQuadrantLabelSpan = styled.span(({ theme }) => ({
+export const AppShellQuadrantLabelSpan = styled.span(({ theme }) => ({
   color: theme.colors.textTertiary,
   fontSize: 12,
   fontWeight: 700,
   textTransform: "uppercase",
 }));
 
-export const FrontOfficeNavList = styled.nav(({ theme }) => ({
+export const AppShellNavList = styled.nav(({ theme }) => ({
   display: "grid",
   gap: 6,
 
@@ -157,7 +157,7 @@ export const FrontOfficeNavList = styled.nav(({ theme }) => ({
   },
 }));
 
-export const FrontOfficeViewportSection = styled.section({
+export const AppShellViewportSection = styled.section({
   gridColumn: "2",
   gridRow: "2",
   minWidth: 0,
@@ -166,7 +166,7 @@ export const FrontOfficeViewportSection = styled.section({
   gridTemplateRows: `${subHeaderHeight}px minmax(0, 1fr)`,
 });
 
-export const FrontOfficeActionBarSection = styled.section(({ theme }) => ({
+export const AppShellActionBarSection = styled.section(({ theme }) => ({
   ...fixedPanelBase(theme),
   display: "flex",
   alignItems: "center",
@@ -181,7 +181,7 @@ export const FrontOfficeActionBarSection = styled.section(({ theme }) => ({
   },
 }));
 
-export const FrontOfficeContentMain = styled.main({
+export const AppShellContentMain = styled.main({
   minWidth: 0,
   minHeight: 0,
   overflow: "auto",

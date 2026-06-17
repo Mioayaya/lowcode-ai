@@ -5,12 +5,16 @@ import {
   selectIsAuthReady,
   selectIsAuthenticated,
 } from "../store/slices/authSlice";
-import { FrontOfficeLayout } from "../layouts/front-office";
+import { AdminShellLayout, FrontOfficeLayout } from "../layouts/front-office";
 import { HomePage } from "../pages/home";
 import { LoginPage } from "../pages/login";
 import { RegisterPage } from "../pages/register";
 import { ResetPasswordPage } from "../pages/reset-password";
 import { AdminPage } from "../pages/admin";
+import { AdminPermissionsPage } from "../pages/admin-permissions";
+import { AdminRolesPage } from "../pages/admin-roles";
+import { AdminSettingsPage } from "../pages/admin-settings";
+import { AdminUsersPage } from "../pages/admin-users";
 import { PlaceholderPage } from "../pages/placeholder";
 import { AuthCenterPage } from "../pages/auth-center";
 
@@ -58,12 +62,38 @@ export const router = createBrowserRouter([
             path: "/workflows",
             element: <PlaceholderPage title="Workflows" />,
           },
+        ],
+      },
+      {
+        path: "/admin",
+        element: <AdminGuard />,
+        children: [
           {
-            element: <AdminGuard />,
+            element: <AdminShellLayout />,
             children: [
               {
-                path: "/admin",
+                index: true,
+                element: <Navigate to="/admin/apps" replace />,
+              },
+              {
+                path: "apps",
                 element: <AdminPage />,
+              },
+              {
+                path: "permissions",
+                element: <AdminPermissionsPage />,
+              },
+              {
+                path: "roles",
+                element: <AdminRolesPage />,
+              },
+              {
+                path: "users",
+                element: <AdminUsersPage />,
+              },
+              {
+                path: "settings",
+                element: <AdminSettingsPage />,
               },
             ],
           },

@@ -52,5 +52,6 @@ export function toAuthState(payload: IAuthResponseType): IAuthStateType {
     user: payload.user,
     permissions: [],
     initialized: true,
+    permissionsLoaded: false,
   };
 }

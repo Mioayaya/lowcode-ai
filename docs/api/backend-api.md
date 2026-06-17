@@ -87,6 +87,40 @@ Password details:
 - Config key: `PASSWORD_COST`.
 - Plain text passwords are never stored.
 
+## Permission Model
+
+The project currently uses five coarse-grained backend permissions for the admin console.
+They are intentionally simple for the early phase and can be split later when the product needs finer control.
+
+| Code | Name | Meaning |
+| --- | --- | --- |
+| `admin:rbac:manage` | 管理角色权限 | Can add/edit permissions, roles, and user-role assignments. |
+| `builder:app_form:manage` | 管理表单和应用 | Can create, edit, and delete forms and applications. |
+| `builder:action_flow:manage` | 管理动作流 | Can create, edit, and delete action flows. |
+| `builder:workflow:manage` | 管理审批流 | Can create, edit, and delete approval workflows. |
+| `admin:console:view` | 查看后台 | Can enter and view backend administration pages. |
+
+Super permission:
+
+| Code | Name | Meaning |
+| --- | --- | --- |
+| `system:admin:all` | 系统最高权限 | Grants all backend privileges. |
+
+Built-in role:
+
+| Code | Name | Notes |
+| --- | --- | --- |
+| `system_admin` | 系统管理员 | Bound to `system:admin:all` and all five coarse permissions. This role cannot be deleted. |
+
+Frontend guidance:
+
+- Use `admin:console:view` to decide whether the user can enter the backend console.
+- Use `admin:rbac:manage` to show role, permission, and user-role management pages.
+- Use `builder:app_form:manage` for form and application builder features.
+- Use `builder:action_flow:manage` for action-flow builder features.
+- Use `builder:workflow:manage` for approval workflow builder features.
+- Treat `system:admin:all` as superuser access.
+
 ## Implemented Endpoints
 
 ### `GET /`
@@ -309,6 +343,177 @@ Notes:
 - New users usually return an empty array because they have no roles.
 - Permission aggregation follows: `users -> user_roles -> roles -> role_permissions -> permissions`.
 - Only active, non-deleted roles and permissions are included.
+
+### `GET /api/admin/auth/users`
+
+Lists users for backend administration pages.
+
+Authentication:
+
+- Required.
+- Current user must have role `system_admin`, permission `system:admin:all`, or permission `admin:rbac:manage`.
+
+### `POST /api/admin/auth/users`
+
+Creates a user for backend administration pages.
+
+Authentication:
+
+- Required system administrator.
+
+Request body:
+
+```json
+{
+  "username": "alice",
+  "displayName": "Alice",
+  "email": "alice@example.com",
+  "phone": "13800000000",
+  "password": "password123",
+  "status": "active"
+}
+```
+
+### `DELETE /api/admin/auth/users/{id}`
+
+Soft-deletes a user and removes role assignments.
+
+Authentication:
+
+- Required system administrator.
+
+### `PUT /api/admin/auth/users/{id}/roles`
+
+Replaces a user's role assignments.
+
+Authentication:
+
+- Required system administrator.
+
+Request body:
+
+```json
+{
+  "roleIds": [1, 2]
+}
+```
+
+### `GET /api/admin/auth/roles`
+
+Lists roles with active permission codes.
+
+Authentication:
+
+- Required system administrator.
+
+### `POST /api/admin/auth/roles`
+
+Creates a role.
+
+Authentication:
+
+- Required system administrator.
+
+Request body:
+
+```json
+{
+  "code": "form_designer",
+  "name": "Form designer",
+  "description": "Can design forms.",
+  "status": "active"
+}
+```
+
+### `PUT /api/admin/auth/roles/{id}`
+
+Updates role display fields and status. Role `system_admin` may be updated but cannot be deleted.
+
+Authentication:
+
+- Required system administrator.
+
+### `DELETE /api/admin/auth/roles/{id}`
+
+Soft-deletes a role and removes role-user and role-permission relations.
+
+Authentication:
+
+- Required system administrator.
+
+Protected role behavior:
+
+- Role `system_admin` returns `PROTECTED_ROLE` and cannot be deleted.
+
+### `PUT /api/admin/auth/roles/{id}/permissions`
+
+Replaces a role's permission assignments.
+
+Authentication:
+
+- Required system administrator.
+
+Request body:
+
+```json
+{
+  "permissionIds": [1, 2, 3]
+}
+```
+
+### `GET /api/admin/auth/permissions`
+
+Lists backend permission records.
+
+Authentication:
+
+- Required system administrator.
+
+### `POST /api/admin/auth/permissions`
+
+Creates a permission.
+
+Authentication:
+
+- Required system administrator.
+
+Request body:
+
+```json
+{
+  "code": "form:definition:create",
+  "name": "Create form",
+  "module": "form",
+  "resource": "definition",
+  "action": "create",
+  "description": "Allows creating form definitions.",
+  "status": "active"
+}
+```
+
+### `PUT /api/admin/auth/permissions/{id}`
+
+Updates permission display fields, module/resource/action, description, and status.
+
+Authentication:
+
+- Required system administrator.
+
+Protected permission behavior:
+
+- Permission `system:admin:all` returns `PROTECTED_PERMISSION` and cannot be changed.
+
+### `DELETE /api/admin/auth/permissions/{id}`
+
+Soft-deletes a permission and removes role-permission relations.
+
+Authentication:
+
+- Required system administrator.
+
+Protected permission behavior:
+
+- Permission `system:admin:all` returns `PROTECTED_PERMISSION` and cannot be deleted.
 
 ## Backend Code Map
 

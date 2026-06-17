@@ -24,4 +24,5 @@ export interface IAuthStateType {
   user: IUserType | null;
   permissions: IPermissionType[];
   initialized: boolean;
+  permissionsLoaded: boolean;
 }

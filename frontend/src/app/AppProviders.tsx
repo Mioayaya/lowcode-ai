@@ -48,16 +48,23 @@ function ThemeRuntimeProvider({ children }: AppProvidersPropsType) {
   }, []);
 
   useEffect(() => {
-    if (auth.accessToken && auth.permissions.length === 0) {
+    if (auth.accessToken && !auth.permissionsLoaded) {
       void dispatch(syncAuthThunk());
     }
-  }, [auth.accessToken, auth.permissions.length, dispatch]);
+  }, [auth.accessToken, auth.permissionsLoaded, dispatch]);
 
   const activeScheme = mode === "system" ? systemScheme : mode;
   const theme = useMemo(
     () => (activeScheme === "dark" ? darkTheme : lightTheme),
     [activeScheme],
   );
+
+  useEffect(() => {
+    document.body.setAttribute(
+      "arco-theme",
+      activeScheme === "dark" ? "dark" : "light",
+    );
+  }, [activeScheme]);
 
   return (
     <ThemeProvider theme={theme}>

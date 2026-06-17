@@ -134,6 +134,10 @@ func (s Service) ResetPassword(ctx context.Context, req ResetPasswordRequest) er
 		Update("password_hash", hashedPassword).Error
 }
 
+func (s Service) DefaultUserPassword(ctx context.Context) (string, error) {
+	return s.getSystemSettingValue(ctx, "auth.default_user_password", "password123")
+}
+
 func (s Service) Profile(ctx context.Context, userID uint64) (AuthUser, error) {
 	user, err := s.findActiveUserByID(ctx, userID)
 	if err != nil {
@@ -255,4 +259,26 @@ func toAuthUser(user User, roles []string) AuthUser {
 		Phone:       user.Phone,
 		Roles:       roles,
 	}
+}
+
+func (s Service) getSystemSettingValue(ctx context.Context, key string, fallback string) (string, error) {
+	var value string
+	err := s.db.WithContext(ctx).
+		Table("system_settings").
+		Select("value").
+		Where("`key` = ?", key).
+		Take(&value).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return fallback, nil
+	}
+	if err != nil {
+		return "", err
+	}
+
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return fallback, nil
+	}
+
+	return value, nil
 }

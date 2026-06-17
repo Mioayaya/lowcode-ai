@@ -10,13 +10,14 @@ import type { IAuthStateType } from "../../types/auth";
 import type { RootStateType } from "..";
 
 const storageKey = "lowcode.auth";
+const adminPermissionCodes = new Set(["admin:console:view", "system:admin:all"]);
 
 function persistAuthState(state: IAuthStateType) {
   if (typeof window === "undefined") {
     return;
   }
 
-  window.localStorage.setItem(
+  window.sessionStorage.setItem(
     storageKey,
     JSON.stringify({
       accessToken: state.accessToken,
@@ -25,13 +26,20 @@ function persistAuthState(state: IAuthStateType) {
       user: state.user,
       permissions: state.permissions,
       initialized: state.initialized,
+      permissionsLoaded: state.permissionsLoaded,
     }),
   );
 }
 
 function loadAuthState(): Pick<
   IAuthStateType,
-  "accessToken" | "tokenType" | "expiresIn" | "user" | "permissions" | "initialized"
+  | "accessToken"
+  | "tokenType"
+  | "expiresIn"
+  | "user"
+  | "permissions"
+  | "initialized"
+  | "permissionsLoaded"
 > {
   if (typeof window === "undefined") {
     return {
@@ -41,10 +49,11 @@ function loadAuthState(): Pick<
       user: null,
       permissions: [],
       initialized: true,
+      permissionsLoaded: true,
     };
   }
 
-  const raw = window.localStorage.getItem(storageKey);
+  const raw = window.sessionStorage.getItem(storageKey);
 
   if (!raw) {
     return {
@@ -54,13 +63,27 @@ function loadAuthState(): Pick<
       user: null,
       permissions: [],
       initialized: true,
+      permissionsLoaded: true,
     };
   }
 
   try {
-    return JSON.parse(raw) as ReturnType<typeof loadAuthState>;
+    const parsed = JSON.parse(raw) as Partial<IAuthStateType>;
+
+    return {
+      accessToken: parsed.accessToken ?? null,
+      tokenType: parsed.tokenType ?? null,
+      expiresIn: parsed.expiresIn ?? null,
+      user: parsed.user ?? null,
+      permissions: parsed.permissions ?? [],
+      initialized: true,
+      permissionsLoaded:
+        typeof parsed.permissionsLoaded === "boolean"
+          ? parsed.permissionsLoaded
+          : !parsed.accessToken,
+    };
   } catch {
-    window.localStorage.removeItem(storageKey);
+    window.sessionStorage.removeItem(storageKey);
     return {
       accessToken: null,
       tokenType: null,
@@ -68,6 +91,7 @@ function loadAuthState(): Pick<
       user: null,
       permissions: [],
       initialized: true,
+      permissionsLoaded: true,
     };
   }
 }
@@ -143,6 +167,7 @@ const authSlice = createSlice({
       state.user = action.payload.user;
       state.permissions = action.payload.permissions;
       state.initialized = true;
+      state.permissionsLoaded = action.payload.permissionsLoaded;
     },
     logout(state) {
       state.accessToken = null;
@@ -151,7 +176,8 @@ const authSlice = createSlice({
       state.user = null;
       state.permissions = [];
       state.initialized = true;
-      window.localStorage.removeItem(storageKey);
+      state.permissionsLoaded = true;
+      window.sessionStorage.removeItem(storageKey);
     },
   },
   extraReducers: (builder) => {
@@ -162,6 +188,7 @@ const authSlice = createSlice({
       state.user = action.payload.user;
       state.permissions = [];
       state.initialized = true;
+      state.permissionsLoaded = false;
       persistAuthState(state);
     });
 
@@ -169,7 +196,19 @@ const authSlice = createSlice({
       state.user = action.payload.user;
       state.permissions = action.payload.permissions;
       state.initialized = true;
+      state.permissionsLoaded = true;
       persistAuthState(state);
+    });
+
+    builder.addCase(syncAuthThunk.rejected, (state) => {
+      state.accessToken = null;
+      state.tokenType = null;
+      state.expiresIn = null;
+      state.user = null;
+      state.permissions = [];
+      state.initialized = true;
+      state.permissionsLoaded = true;
+      window.sessionStorage.removeItem(storageKey);
     });
   },
 });
@@ -182,16 +221,13 @@ export const selectIsAuthenticated = (state: RootStateType) =>
   Boolean(state.auth.accessToken && state.auth.user);
 
 export const selectHasAdminAccess = (state: RootStateType) =>
-  state.auth.permissions.some(
-    (item) => item.code.startsWith("admin:") || item.code.startsWith("system:"),
-  ) ||
-  Boolean(
-    state.auth.user?.roles.some((role) => {
-      const normalized = role.toLowerCase();
-      return normalized.includes("admin") || normalized.includes("super");
-    }),
-  );
+  state.auth.permissions.some((item) => adminPermissionCodes.has(item.code));
 
-export const selectIsAuthReady = (state: RootStateType) => state.auth.initialized;
+export const selectArePermissionsLoaded = (state: RootStateType) =>
+  state.auth.permissionsLoaded;
+
+export const selectIsAuthReady = (state: RootStateType) =>
+  state.auth.initialized &&
+  (!state.auth.accessToken || state.auth.permissionsLoaded);
 
 export default authSlice.reducer;

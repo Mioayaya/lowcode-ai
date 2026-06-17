@@ -106,3 +106,20 @@ See `backend/.env.example`:
 - `JWT_ISSUER`: JWT issuer.
 - `JWT_EXPIRATION_MINUTES`: access token lifetime. Default is 120 minutes.
 - `PASSWORD_COST`: bcrypt cost. Default is 12.
+
+## Default Permissions
+
+The project currently uses these coarse backend permissions:
+
+| Code | Meaning |
+| --- | --- |
+| `admin:rbac:manage` | Manage permissions, roles, and user-role assignments. |
+| `builder:app_form:manage` | Manage forms and applications. |
+| `builder:action_flow:manage` | Manage action flows. |
+| `builder:workflow:manage` | Manage approval workflows. |
+| `admin:console:view` | View and enter the backend console. |
+| `system:admin:all` | Super permission. Grants all backend privileges. |
+
+Built-in role:
+
+- `system_admin`: system administrator role. It cannot be deleted and is assigned to the default `admin` user by migration `000003_seed_system_admin_rbac`.

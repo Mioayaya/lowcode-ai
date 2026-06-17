@@ -6,26 +6,34 @@ import {
 } from "../../store/slices/authSlice";
 import { selectThemeMode, toggleThemeMode } from "../../store/slices/themeSlice";
 import {
-  FrontOfficeActionBarSection,
-  FrontOfficeBrandSection,
-  FrontOfficeBrandTextDiv,
-  FrontOfficeContentMain,
-  FrontOfficeLayoutDiv,
-  FrontOfficeLogoLink,
-  FrontOfficeNavAside,
-  FrontOfficeNavList,
-  FrontOfficeQuadrantLabelSpan,
-  FrontOfficeTopHeader,
-  FrontOfficeToolbarSection,
-  FrontOfficeUserButton,
-  FrontOfficeViewportSection,
+  AppShellActionBarSection,
+  AppShellBrandSection,
+  AppShellBrandTextDiv,
+  AppShellContentMain,
+  AppShellLayoutDiv,
+  AppShellLogoLink,
+  AppShellNavAside,
+  AppShellNavList,
+  AppShellQuadrantLabelSpan,
+  AppShellTopHeader,
+  AppShellToolbarSection,
+  AppShellUserButton,
+  AppShellViewportSection,
 } from "./style";
 
-const navItems = [
+const frontNavItems = [
   { to: "/home", label: "Home" },
   { to: "/forms", label: "Forms" },
   { to: "/records", label: "Records" },
   { to: "/workflows", label: "Workflows" },
+];
+
+const adminNavItems = [
+  { to: "/admin/apps", label: "\u6240\u6709\u5e94\u7528" },
+  { to: "/admin/permissions", label: "\u6743\u9650\u7ba1\u7406" },
+  { to: "/admin/roles", label: "\u89d2\u8272\u7ba1\u7406" },
+  { to: "/admin/users", label: "\u7528\u6237\u7ba1\u7406" },
+  { to: "/admin/settings", label: "\u7cfb\u7edf\u8bbe\u7f6e" },
 ];
 
 function getThemeModeLabel(mode: "light" | "dark" | "system") {
@@ -36,53 +44,92 @@ function getThemeModeLabel(mode: "light" | "dark" | "system") {
   return mode === "dark" ? "Dark" : "Light";
 }
 
-export function FrontOfficeLayout() {
+type ShellNavItemType = {
+  to: string;
+  label: string;
+};
+
+type AppShellLayoutPropsType = {
+  mode: "front" | "admin";
+  navItems: ShellNavItemType[];
+  workspaceLabel: string;
+};
+
+function AppShellLayout({
+  mode,
+  navItems,
+  workspaceLabel,
+}: AppShellLayoutPropsType) {
   const dispatch = useAppDispatch();
   const auth = useAppSelector(selectAuthState);
   const hasAdminAccess = useAppSelector(selectHasAdminAccess);
   const themeMode = useAppSelector(selectThemeMode);
 
   return (
-    <FrontOfficeLayoutDiv>
-      <FrontOfficeBrandSection aria-label="Brand area">
-        <FrontOfficeLogoLink to="/home">LC</FrontOfficeLogoLink>
-        <FrontOfficeBrandTextDiv>
+    <AppShellLayoutDiv>
+      <AppShellBrandSection aria-label="Brand area">
+        <AppShellLogoLink to="/home">LC</AppShellLogoLink>
+        <AppShellBrandTextDiv>
           <strong>LowCode</strong>
           <span>Internal Platform</span>
-        </FrontOfficeBrandTextDiv>
-      </FrontOfficeBrandSection>
+        </AppShellBrandTextDiv>
+      </AppShellBrandSection>
 
-      <FrontOfficeTopHeader aria-label="Global actions">
-        <FrontOfficeToolbarSection>
-          {hasAdminAccess ? <Link to="/admin">Admin</Link> : null}
+      <AppShellTopHeader aria-label="Global actions">
+        <AppShellToolbarSection>
+          {mode === "admin" ? (
+            <Link to="/home">{"\u56de\u524d\u53f0"}</Link>
+          ) : hasAdminAccess ? (
+            <Link to="/admin">Admin</Link>
+          ) : null}
           <button type="button" onClick={() => dispatch(toggleThemeMode())}>
             {getThemeModeLabel(themeMode)}
           </button>
-          <FrontOfficeUserButton type="button">
+          <AppShellUserButton type="button">
             {auth.user?.displayName?.slice(0, 1) ?? "U"}
-          </FrontOfficeUserButton>
-        </FrontOfficeToolbarSection>
-      </FrontOfficeTopHeader>
+          </AppShellUserButton>
+        </AppShellToolbarSection>
+      </AppShellTopHeader>
 
-      <FrontOfficeNavAside aria-label="Main navigation">
-        <FrontOfficeQuadrantLabelSpan>Navigation</FrontOfficeQuadrantLabelSpan>
-        <FrontOfficeNavList>
+      <AppShellNavAside aria-label="Main navigation">
+        <AppShellQuadrantLabelSpan>Navigation</AppShellQuadrantLabelSpan>
+        <AppShellNavList>
           {navItems.map((item) => (
             <NavLink key={item.to} to={item.to}>
               {item.label}
             </NavLink>
           ))}
-        </FrontOfficeNavList>
-      </FrontOfficeNavAside>
+        </AppShellNavList>
+      </AppShellNavAside>
 
-      <FrontOfficeViewportSection>
-        <FrontOfficeActionBarSection>
-          <span>Workspace</span>
-        </FrontOfficeActionBarSection>
-        <FrontOfficeContentMain>
+      <AppShellViewportSection>
+        <AppShellActionBarSection>
+          <span>{workspaceLabel}</span>
+        </AppShellActionBarSection>
+        <AppShellContentMain>
           <Outlet />
-        </FrontOfficeContentMain>
-      </FrontOfficeViewportSection>
-    </FrontOfficeLayoutDiv>
+        </AppShellContentMain>
+      </AppShellViewportSection>
+    </AppShellLayoutDiv>
+  );
+}
+
+export function FrontOfficeLayout() {
+  return (
+    <AppShellLayout
+      mode="front"
+      navItems={frontNavItems}
+      workspaceLabel="Workspace"
+    />
+  );
+}
+
+export function AdminShellLayout() {
+  return (
+    <AppShellLayout
+      mode="admin"
+      navItems={adminNavItems}
+      workspaceLabel="Admin Console"
+    />
   );
 }
