@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LowCode Backend API</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #1f2937;
+      background: #f8fafc;
+    }
+
+    body {
+      margin: 0;
+    }
+
+    main {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 40px 24px 56px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    h2 {
+      margin: 32px 0 12px;
+      font-size: 18px;
+    }
+
+    p,
+    li {
+      line-height: 1.7;
+    }
+
+    .summary {
+      margin: 12px 0 0;
+      color: #64748b;
+      font-size: 16px;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+      color: #047857;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .status::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      content: "";
+    }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin: 24px 0 0;
+    }
+
+    a {
+      color: #2563eb;
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 0 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #1f2937;
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .button:hover {
+      border-color: #94a3b8;
+      text-decoration: none;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+
+    th,
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid #e2e8f0;
+      text-align: left;
+      vertical-align: top;
+      font-size: 14px;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    th {
+      background: #f1f5f9;
+      color: #475569;
+      font-weight: 700;
+    }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: #eef2ff;
+      color: #3730a3;
+      font-size: 13px;
+    }
+
+    .method {
+      color: #047857;
+      font-weight: 700;
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: 28px 16px 40px;
+      }
+
+      h1 {
+        font-size: 26px;
+      }
+
+      table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="status">服务已运行</div>
+    <h1>LowCode Backend API</h1>
+    <p class="summary">这是后端 API 文档入口。当前采用 OpenAPI 作为接口契约，后续新增接口时同步维护机器可读规范和页面说明。</p>
+
+    <div class="links">
+      <a class="button" href="/api/openapi.json">OpenAPI JSON</a>
+      <a class="button" href="/api/health/live">Live Check</a>
+      <a class="button" href="/api/health/ready">Ready Check</a>
+    </div>
+
+    <h2>接口列表</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>方法</th>
+          <th>路径</th>
+          <th>说明</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="method">GET</span></td>
+          <td><code>/api/health/live</code></td>
+          <td>进程存活检查。只要后端进程正常运行就返回 OK。</td>
+        </tr>
+        <tr>
+          <td><span class="method">GET</span></td>
+          <td><code>/api/health/ready</code></td>
+          <td>服务就绪检查。后端可连接 MySQL 时返回 OK。</td>
+        </tr>
+        <tr>
+          <td><span class="method">GET</span></td>
+          <td><code>/api/openapi.json</code></td>
+          <td>后端 OpenAPI 3.0 JSON 文档，可供工具、测试和前端联调使用。</td>
+        </tr>
+        <tr>
+          <td><span class="method">POST</span></td>
+          <td><code>/api/auth/register</code></td>
+          <td>用户注册，成功后返回访问令牌和当前用户信息。</td>
+        </tr>
+        <tr>
+          <td><span class="method">POST</span></td>
+          <td><code>/api/auth/login</code></td>
+          <td>用户登录，用户名和密码正确时返回访问令牌。</td>
+        </tr>
+        <tr>
+          <td><span class="method">GET</span></td>
+          <td><code>/api/auth/profile</code></td>
+          <td>当前用户信息。需要 <code>Authorization: Bearer &lt;token&gt;</code>。</td>
+        </tr>
+        <tr>
+          <td><span class="method">GET</span></td>
+          <td><code>/api/auth/permissions</code></td>
+          <td>当前用户权限列表。需要 <code>Authorization: Bearer &lt;token&gt;</code>。</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h2>维护约定</h2>
+    <ul>
+      <li>新增或变更接口时，同步更新 <code>openapi.json</code>。</li>
+      <li>后端统一响应结构为 <code>code</code>、<code>message</code>、<code>data</code>、<code>requestId</code>。</li>
+      <li>业务接口必须在后端做权限校验，前端权限只用于体验优化。</li>
+    </ul>
+  </main>
+</body>
+</html>
