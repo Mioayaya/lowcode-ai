@@ -12,12 +12,12 @@
 - yarn
 - Redux Toolkit
 - Emotion CSS
+- Arco Design
 
 ## 统筹选型待接入
 
 - React Router
 - TanStack Query
-- Arco Design
 - Motion
 - axios
 

@@ -12,6 +12,8 @@ type ThemeColorTokenType = {
   textPrimary: string;
   textSecondary: string;
   textTertiary: string;
+  danger: string;
+  link: string;
 };
 
 export type ThemeTokenType = {
@@ -31,6 +33,8 @@ export const lightTheme = {
     textPrimary: "#172033",
     textSecondary: "#344054",
     textTertiary: "#667085",
+    danger: "#c03535",
+    link: "#58a6ff",
   },
 } satisfies ThemeTokenType;
 
@@ -46,5 +50,7 @@ export const darkTheme = {
     textPrimary: "#f4f7fb",
     textSecondary: "#d6deea",
     textTertiary: "#9aa8bc",
+    danger: "#ff8a8a",
+    link: "#6ea8ff",
   },
 } satisfies ThemeTokenType;

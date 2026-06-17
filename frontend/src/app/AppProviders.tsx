@@ -8,7 +8,8 @@ import {
   type ColorSchemeType,
 } from "../constants/theme";
 import { store } from "../store";
-import { useAppSelector } from "../store/hooks";
+import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { selectAuthState, syncAuthThunk } from "../store/slices/authSlice";
 import { selectThemeMode } from "../store/slices/themeSlice";
 import { createGlobalStyle } from "../shared/styles/globalStyle";
 
@@ -28,6 +29,8 @@ function getSystemColorScheme(): ColorSchemeType {
 }
 
 function ThemeRuntimeProvider({ children }: AppProvidersPropsType) {
+  const dispatch = useAppDispatch();
+  const auth = useAppSelector(selectAuthState);
   const mode = useAppSelector(selectThemeMode);
   const [systemScheme, setSystemScheme] = useState<ColorSchemeType>(
     getSystemColorScheme,
@@ -43,6 +46,12 @@ function ThemeRuntimeProvider({ children }: AppProvidersPropsType) {
       mediaQuery.removeEventListener("change", handleChange);
     };
   }, []);
+
+  useEffect(() => {
+    if (auth.accessToken && auth.permissions.length === 0) {
+      void dispatch(syncAuthThunk());
+    }
+  }, [auth.accessToken, auth.permissions.length, dispatch]);
 
   const activeScheme = mode === "system" ? systemScheme : mode;
   const theme = useMemo(
