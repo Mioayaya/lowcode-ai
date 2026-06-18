@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import { DndProvider, useDrag, useDrop } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import {
@@ -14,6 +14,8 @@ export type MioSortableDragItemType = {
   containerId: number | null;
   itemType?: string;
 };
+
+export type MioSortableDropPositionType = "before" | "after";
 
 interface IMioSortableTreeProps {
   children: ReactNode;
@@ -32,7 +34,11 @@ interface IMioSortableItemProps {
   containerId: number | null;
   itemType?: string;
   children: ReactNode;
-  onDropBefore?: (item: MioSortableDragItemType, targetId: number) => void;
+  onDropBefore?: (
+    item: MioSortableDragItemType,
+    targetId: number,
+    position: MioSortableDropPositionType,
+  ) => void;
 }
 
 export const MioSortableTree = ({ children }: IMioSortableTreeProps) => {
@@ -85,6 +91,7 @@ export const MioSortableItem = ({
   children,
   onDropBefore,
 }: IMioSortableItemProps) => {
+  const itemRef = useRef<HTMLDivElement | null>(null);
   const [{ isDragging }, dragRef] = useDrag<
     MioSortableDragItemType,
     void,
@@ -110,7 +117,16 @@ export const MioSortableItem = ({
       if (!onDropBefore || monitor.didDrop() || item.id === id) {
         return;
       }
-      onDropBefore(item, id);
+
+      const clientOffset = monitor.getClientOffset();
+      const element = itemRef.current;
+      let position: MioSortableDropPositionType = "before";
+      if (clientOffset && element) {
+        const rect = element.getBoundingClientRect();
+        position =
+          clientOffset.y > rect.top + rect.height / 2 ? "after" : "before";
+      }
+      onDropBefore(item, id, position);
     },
     collect: (monitor) => ({
       isOver: monitor.isOver({ shallow: true }),
@@ -118,6 +134,7 @@ export const MioSortableItem = ({
   });
 
   const setRef = (node: HTMLDivElement | null) => {
+    itemRef.current = node;
     dragRef(node);
     dropRef(node);
   };

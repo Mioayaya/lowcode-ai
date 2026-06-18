@@ -131,6 +131,7 @@ const insertAppIntoWorkspace = (
   app: IAppItemType,
   folderID: number | null,
   beforeAppID?: number,
+  position: "before" | "after" = "before",
 ) => {
   const insertIntoList = (items: IAppItemType[], nextApp: IAppItemType) => {
     if (!beforeAppID) {
@@ -143,7 +144,7 @@ const insertAppIntoWorkspace = (
       items.push(nextApp);
       return;
     }
-    items.splice(targetIndex, 0, nextApp);
+    items.splice(position === "after" ? targetIndex + 1 : targetIndex, 0, nextApp);
   };
 
   if (folderID === null) {
@@ -177,6 +178,7 @@ const moveFolderInWorkspace = (
   workspace: IAppWorkspaceType,
   folderID: number,
   beforeFolderID?: number,
+  position: "before" | "after" = "before",
 ) => {
   const next = cloneWorkspace(workspace);
   const sourceIndex = next.folders.findIndex((folder) => folder.id === folderID);
@@ -195,7 +197,7 @@ const moveFolderInWorkspace = (
     next.folders.push(folder);
     return next;
   }
-  next.folders.splice(targetIndex, 0, folder);
+  next.folders.splice(position === "after" ? targetIndex + 1 : targetIndex, 0, folder);
   return next;
 };
 
@@ -365,6 +367,7 @@ export const AdminPage = () => {
     item: MioSortableDragItemType,
     folderID: number | null,
     beforeAppID?: number,
+    position: "before" | "after" = "before",
   ) => {
     if (item.containerId === folderID && item.id === beforeAppID) {
       return;
@@ -380,6 +383,7 @@ export const AdminPage = () => {
         removed.app,
         folderID,
         beforeAppID,
+        position,
       );
       void persistAppOrder(next);
       return next;
@@ -389,13 +393,19 @@ export const AdminPage = () => {
   const handleDropFolder = (
     item: MioSortableDragItemType,
     beforeFolderID?: number,
+    position: "before" | "after" = "before",
   ) => {
     if (item.id === beforeFolderID) {
       return;
     }
 
     setWorkspace((current) => {
-      const next = moveFolderInWorkspace(current, item.id, beforeFolderID);
+      const next = moveFolderInWorkspace(
+        current,
+        item.id,
+        beforeFolderID,
+        position,
+      );
       void persistFolderOrder(next);
       return next;
     });
@@ -424,7 +434,9 @@ export const AdminPage = () => {
         id={app.id}
         containerId={folderID}
         itemType={sortableAppType}
-        onDropBefore={(item, targetID) => handleDropApp(item, folderID, targetID)}
+        onDropBefore={(item, targetID, position) =>
+          handleDropApp(item, folderID, targetID, position)
+        }
       >
         <AdminAppCardArticle
           role="button"
@@ -512,7 +524,9 @@ export const AdminPage = () => {
       id={folder.id}
       containerId={null}
       itemType={sortableFolderType}
-      onDropBefore={(item, targetID) => handleDropFolder(item, targetID)}
+      onDropBefore={(item, targetID, position) =>
+        handleDropFolder(item, targetID, position)
+      }
     >
       <AdminAppFolderSection>
         <div className="admin-app-folder__header">
