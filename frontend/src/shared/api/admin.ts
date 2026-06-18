@@ -122,6 +122,13 @@ export const assignAdminUserRolesApi = async (
   );
 };
 
+export const deleteAdminRoleApi = async (token: string, roleId: number) => {
+  return requestJson<{ deleted: boolean }>(`/api/admin/auth/roles/${roleId}`, {
+    method: "DELETE",
+    token,
+  });
+};
+
 export const listSystemSettingsApi = async (token: string) => {
   return requestJson<ISystemSettingType[]>("/api/admin/settings", {
     token,
@@ -158,6 +165,19 @@ export const assignAdminRolePermissionsApi = async (
       body: {
         permissionIds,
       },
+    },
+  );
+};
+
+export const deleteAdminPermissionApi = async (
+  token: string,
+  permissionId: number,
+) => {
+  return requestJson<{ deleted: boolean }>(
+    `/api/admin/auth/permissions/${permissionId}`,
+    {
+      method: "DELETE",
+      token,
     },
   );
 };

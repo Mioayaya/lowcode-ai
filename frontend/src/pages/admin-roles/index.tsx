@@ -14,11 +14,15 @@ import type { FormProps, TableColumnProps } from "@arco-design/web-react";
 import { useNavigate } from "react-router-dom";
 import {
   assignAdminRolePermissionsApi,
+  assignAdminUserRolesApi,
   createAdminRoleApi,
+  deleteAdminRoleApi,
   listAdminPermissionsApi,
   listAdminRolesApi,
+  listAdminUsersApi,
   type IAdminPermissionType,
   type IAdminRoleType,
+  type IAdminUserType,
 } from "../../shared/api/admin";
 import { MioAdminPageHeader } from "../../components/admin-page-header";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
@@ -41,6 +45,10 @@ type AddPermissionFormType = {
   permissionId: number;
 };
 
+type AddUserFormType = {
+  userId: number;
+};
+
 const isUnauthorizedApiError = (error: unknown) => {
   return (
     typeof error === "object" &&
@@ -60,10 +68,12 @@ export const AdminRolesPage = () => {
   const auth = useAppSelector(selectAuthState);
   const [roles, setRoles] = useState<IAdminRoleType[]>([]);
   const [permissions, setPermissions] = useState<IAdminPermissionType[]>([]);
+  const [users, setUsers] = useState<IAdminUserType[]>([]);
   const [selectedRole, setSelectedRole] = useState<IAdminRoleType | null>(null);
   const [loading, setLoading] = useState(false);
   const [createVisible, setCreateVisible] = useState(false);
   const [addPermissionVisible, setAddPermissionVisible] = useState(false);
+  const [addUserVisible, setAddUserVisible] = useState(false);
   const [pagination, setPagination] = useState({
     current: 1,
     pageSize: 10,
@@ -72,6 +82,11 @@ export const AdminRolesPage = () => {
   const permissionByCode = useMemo(
     () => new Map(permissions.map((item) => [item.code, item])),
     [permissions],
+  );
+
+  const roleByCode = useMemo(
+    () => new Map(roles.map((item) => [item.code, item])),
+    [roles],
   );
 
   const selectedRolePermissions = useMemo(() => {
@@ -85,6 +100,22 @@ export const AdminRolesPage = () => {
     const selectedCodes = new Set(selectedRole?.permissions ?? []);
     return permissions.filter((item) => !selectedCodes.has(item.code));
   }, [permissions, selectedRole]);
+
+  const selectedRoleUsers = useMemo(() => {
+    if (!selectedRole) {
+      return [];
+    }
+
+    return users.filter((item) => item.roles?.includes(selectedRole.code));
+  }, [selectedRole, users]);
+
+  const availableUsers = useMemo(() => {
+    if (!selectedRole) {
+      return [];
+    }
+
+    return users.filter((item) => !item.roles?.includes(selectedRole.code));
+  }, [selectedRole, users]);
 
   const handleAuthError = useCallback(
     (error: unknown) => {
@@ -106,13 +137,15 @@ export const AdminRolesPage = () => {
 
     setLoading(true);
     try {
-      const [roleResult, permissionResult] = await Promise.all([
+      const [roleResult, permissionResult, userResult] = await Promise.all([
         listAdminRolesApi(auth.accessToken),
         listAdminPermissionsApi(auth.accessToken),
+        listAdminUsersApi(auth.accessToken),
       ]);
 
       setRoles(roleResult);
       setPermissions(permissionResult);
+      setUsers(userResult);
       setSelectedRole((current) => {
         if (!current) {
           return null;
@@ -136,55 +169,6 @@ export const AdminRolesPage = () => {
   useEffect(() => {
     void loadData();
   }, [loadData]);
-
-  const roleColumns = useMemo<TableColumnProps<IAdminRoleType>[]>(
-    () => [
-      {
-        title: "Code",
-        dataIndex: "code",
-        width: 220,
-      },
-      {
-        title: "Name",
-        dataIndex: "name",
-        width: 180,
-      },
-      {
-        title: "Status",
-        dataIndex: "status",
-        width: 120,
-        render: (status) => (
-          <Tag color={status === "active" ? "green" : "gray"}>{status}</Tag>
-        ),
-      },
-      {
-        title: "Permissions",
-        dataIndex: "permissions",
-        render: (_, record) => (
-          <AdminRolesPermissionSummaryDiv
-            title={permissionSummary(record.permissions)}
-          >
-            {permissionSummary(record.permissions)}
-          </AdminRolesPermissionSummaryDiv>
-        ),
-      },
-    ],
-    [],
-  );
-
-  const permissionColumns = useMemo<TableColumnProps<IAdminPermissionType>[]>(
-    () => [
-      {
-        title: "Name",
-        dataIndex: "name",
-      },
-      {
-        title: "Code",
-        dataIndex: "code",
-      },
-    ],
-    [],
-  );
 
   const handleCreateRole: FormProps<RoleFormType>["onSubmit"] = async (values) => {
     if (!auth.accessToken) {
@@ -210,6 +194,37 @@ export const AdminRolesPage = () => {
         );
       }
     }
+  };
+
+  const handleDeleteRole = async (role: IAdminRoleType) => {
+    if (!auth.accessToken) {
+      return;
+    }
+
+    try {
+      await deleteAdminRoleApi(auth.accessToken, role.id);
+      Message.success("\u89d2\u8272\u5df2\u5220\u9664");
+      if (selectedRole?.id === role.id) {
+        setSelectedRole(null);
+      }
+      await loadData();
+    } catch (error) {
+      if (!handleAuthError(error)) {
+        Message.error(
+          error instanceof Error
+            ? error.message
+            : "\u5220\u9664\u89d2\u8272\u5931\u8d25",
+        );
+      }
+    }
+  };
+
+  const handleConfirmDeleteRole = (role: IAdminRoleType) => {
+    Modal.confirm({
+      title: "\u5220\u9664\u89d2\u8272",
+      content: "\u786e\u8ba4\u5220\u9664\u8be5\u89d2\u8272\uff1f",
+      onOk: () => handleDeleteRole(role),
+    });
   };
 
   const handleAddPermission: FormProps<AddPermissionFormType>["onSubmit"] =
@@ -242,6 +257,216 @@ export const AdminRolesPage = () => {
         }
       }
     };
+
+  const handleRemovePermission = async (permission: IAdminPermissionType) => {
+    if (!auth.accessToken || !selectedRole) {
+      return;
+    }
+
+    const permissionIds = selectedRolePermissions
+      .filter((item) => item.id !== permission.id)
+      .map((item) => item.id);
+
+    try {
+      await assignAdminRolePermissionsApi(
+        auth.accessToken,
+        selectedRole.id,
+        permissionIds,
+      );
+      Message.success("\u6743\u9650\u5df2\u79fb\u9664");
+      await loadData();
+    } catch (error) {
+      if (!handleAuthError(error)) {
+        Message.error(
+          error instanceof Error
+            ? error.message
+            : "\u79fb\u9664\u6743\u9650\u5931\u8d25",
+        );
+      }
+    }
+  };
+
+  const handleConfirmRemovePermission = (permission: IAdminPermissionType) => {
+    Modal.confirm({
+      title: "\u79fb\u9664\u6743\u9650",
+      content: "\u786e\u8ba4\u4ece\u5f53\u524d\u89d2\u8272\u4e2d\u79fb\u9664\u8be5\u6743\u9650\uff1f",
+      onOk: () => handleRemovePermission(permission),
+    });
+  };
+
+  const handleAddUser: FormProps<AddUserFormType>["onSubmit"] = async (values) => {
+    if (!auth.accessToken || !selectedRole) {
+      return;
+    }
+
+    const user = users.find((item) => item.id === values.userId);
+    if (!user) {
+      return;
+    }
+
+    const currentRoleIds = (user.roles ?? []).flatMap((code) => {
+      const role = roleByCode.get(code);
+      return role ? [role.id] : [];
+    });
+    const roleIds = Array.from(new Set([...currentRoleIds, selectedRole.id]));
+
+    try {
+      await assignAdminUserRolesApi(auth.accessToken, user.id, roleIds);
+      Message.success("\u7528\u6237\u5df2\u6dfb\u52a0");
+      setAddUserVisible(false);
+      await loadData();
+    } catch (error) {
+      if (!handleAuthError(error)) {
+        Message.error(
+          error instanceof Error
+            ? error.message
+            : "\u6dfb\u52a0\u7528\u6237\u5931\u8d25",
+        );
+      }
+    }
+  };
+
+  const handleRemoveUser = async (user: IAdminUserType) => {
+    if (!auth.accessToken || !selectedRole) {
+      return;
+    }
+
+    const roleIds = (user.roles ?? []).flatMap((code) => {
+      if (code === selectedRole.code) {
+        return [];
+      }
+
+      const role = roleByCode.get(code);
+      return role ? [role.id] : [];
+    });
+
+    try {
+      await assignAdminUserRolesApi(auth.accessToken, user.id, roleIds);
+      Message.success("\u7528\u6237\u5df2\u79fb\u9664");
+      await loadData();
+    } catch (error) {
+      if (!handleAuthError(error)) {
+        Message.error(
+          error instanceof Error
+            ? error.message
+            : "\u79fb\u9664\u7528\u6237\u5931\u8d25",
+        );
+      }
+    }
+  };
+
+  const handleConfirmRemoveUser = (user: IAdminUserType) => {
+    Modal.confirm({
+      title: "\u79fb\u9664\u7528\u6237",
+      content: "\u786e\u8ba4\u4ece\u5f53\u524d\u89d2\u8272\u4e2d\u79fb\u9664\u8be5\u7528\u6237\uff1f",
+      onOk: () => handleRemoveUser(user),
+    });
+  };
+
+  const roleColumns = useMemo<TableColumnProps<IAdminRoleType>[]>(
+    () => [
+      {
+        title: "Code",
+        dataIndex: "code",
+        width: 220,
+      },
+      {
+        title: "Name",
+        dataIndex: "name",
+        width: 180,
+      },
+      {
+        title: "Status",
+        dataIndex: "status",
+        width: 120,
+        render: (status) => (
+          <Tag color={status === "active" ? "green" : "gray"}>{status}</Tag>
+        ),
+      },
+      {
+        title: "Permissions",
+        dataIndex: "permissions",
+        render: (_, record) => (
+          <AdminRolesPermissionSummaryDiv
+            title={permissionSummary(record.permissions)}
+          >
+            {permissionSummary(record.permissions)}
+          </AdminRolesPermissionSummaryDiv>
+        ),
+      },
+      {
+        title: "Actions",
+        width: 96,
+        render: (_, record) => (
+          <Button
+            size="small"
+            status="danger"
+            onClick={(event) => {
+              event.stopPropagation();
+              handleConfirmDeleteRole(record);
+            }}
+          >
+            {"\u5220\u9664"}
+          </Button>
+        ),
+      },
+    ],
+    [selectedRole],
+  );
+
+  const permissionColumns = useMemo<TableColumnProps<IAdminPermissionType>[]>(
+    () => [
+      {
+        title: "Name",
+        dataIndex: "name",
+      },
+      {
+        title: "Code",
+        dataIndex: "code",
+      },
+      {
+        title: "Actions",
+        width: 96,
+        render: (_, record) => (
+          <Button
+            size="small"
+            status="danger"
+            onClick={() => handleConfirmRemovePermission(record)}
+          >
+            {"\u79fb\u9664"}
+          </Button>
+        ),
+      },
+    ],
+    [selectedRolePermissions],
+  );
+
+  const userColumns = useMemo<TableColumnProps<IAdminUserType>[]>(
+    () => [
+      {
+        title: "Username",
+        dataIndex: "username",
+      },
+      {
+        title: "Display name",
+        dataIndex: "displayName",
+      },
+      {
+        title: "Actions",
+        width: 96,
+        render: (_, record) => (
+          <Button
+            size="small"
+            status="danger"
+            onClick={() => handleConfirmRemoveUser(record)}
+          >
+            {"\u79fb\u9664"}
+          </Button>
+        ),
+      },
+    ],
+    [selectedRole],
+  );
 
   return (
     <AdminRolesPageDiv>
@@ -308,7 +533,7 @@ export const AdminRolesPage = () => {
       <Drawer
         title={"\u89d2\u8272\u8be6\u60c5"}
         visible={Boolean(selectedRole)}
-        width={560}
+        width={720}
         footer={null}
         onCancel={() => setSelectedRole(null)}
       >
@@ -338,6 +563,20 @@ export const AdminRolesPage = () => {
               data={selectedRolePermissions}
               pagination={false}
             />
+
+            <header>
+              <h2>{"\u7528\u6237\u5217\u8868"}</h2>
+              <Button size="small" onClick={() => setAddUserVisible(true)}>
+                {"\u65b0\u589e"}
+              </Button>
+            </header>
+
+            <Table
+              rowKey="id"
+              columns={userColumns}
+              data={selectedRoleUsers}
+              pagination={false}
+            />
           </AdminRolesDrawerSection>
         ) : null}
       </Drawer>
@@ -361,6 +600,28 @@ export const AdminRolesPage = () => {
               {availablePermissions.map((item) => (
                 <Select.Option key={item.id} value={item.id}>
                   {item.name} - {item.code}
+                </Select.Option>
+              ))}
+            </Select>
+          </Form.Item>
+          <Button type="primary" htmlType="submit" long>
+            {"\u6dfb\u52a0"}
+          </Button>
+        </Form>
+      </Modal>
+
+      <Modal
+        title={"\u6dfb\u52a0\u7528\u6237"}
+        visible={addUserVisible}
+        footer={null}
+        onCancel={() => setAddUserVisible(false)}
+      >
+        <Form<AddUserFormType> layout="vertical" onSubmit={handleAddUser}>
+          <Form.Item field="userId" label="User" rules={[{ required: true }]}>
+            <Select placeholder={"\u8bf7\u9009\u62e9\u7528\u6237"} showSearch>
+              {availableUsers.map((item) => (
+                <Select.Option key={item.id} value={item.id}>
+                  {item.displayName} - {item.username}
                 </Select.Option>
               ))}
             </Select>

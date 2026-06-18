@@ -22,6 +22,7 @@ description: Use for implementing or modifying the React TypeScript frontend of 
     * Use native `class` or `className` for all inner child elements.
     * Manage all child styles via Less/Sass-like nesting inside the root component's definition in `style.ts`.
     * *Exception*: Only create independent TypeScript style objects for highly complex or dynamic styles.
+12. **Destructive Actions**: Any delete or remove operation must require a second confirmation step before calling the API. Prefer the existing UI library's confirmation modal for admin screens.
 
 ## Output
 

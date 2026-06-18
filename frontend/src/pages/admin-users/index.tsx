@@ -142,20 +142,6 @@ export const AdminUsersPage = () => {
     void loadData();
   }, [loadData]);
 
-  const roleColumns = useMemo<TableColumnProps<IAdminRoleType>[]>(
-    () => [
-      {
-        title: "Name",
-        dataIndex: "name",
-      },
-      {
-        title: "Code",
-        dataIndex: "code",
-      },
-    ],
-    [],
-  );
-
   const userColumns = useMemo<TableColumnProps<IAdminUserType>[]>(
     () => [
       {
@@ -334,6 +320,65 @@ export const AdminUsersPage = () => {
       }
     }
   };
+
+  const handleRemoveRole = async (role: IAdminRoleType) => {
+    if (!auth.accessToken || !selectedUser) {
+      return;
+    }
+
+    const roleIds = selectedUserRoles
+      .filter((item) => item.id !== role.id)
+      .map((item) => item.id);
+
+    try {
+      await assignAdminUserRolesApi(auth.accessToken, selectedUser.id, roleIds);
+      Message.success("\u89d2\u8272\u5df2\u79fb\u9664");
+      await loadData();
+    } catch (error) {
+      if (!handleAuthError(error)) {
+        Message.error(
+          error instanceof Error
+            ? error.message
+            : "\u79fb\u9664\u89d2\u8272\u5931\u8d25",
+        );
+      }
+    }
+  };
+
+  const handleConfirmRemoveRole = (role: IAdminRoleType) => {
+    Modal.confirm({
+      title: "\u79fb\u9664\u89d2\u8272",
+      content: "\u786e\u8ba4\u4ece\u5f53\u524d\u7528\u6237\u4e2d\u79fb\u9664\u8be5\u89d2\u8272\uff1f",
+      onOk: () => handleRemoveRole(role),
+    });
+  };
+
+  const roleColumns = useMemo<TableColumnProps<IAdminRoleType>[]>(
+    () => [
+      {
+        title: "Name",
+        dataIndex: "name",
+      },
+      {
+        title: "Code",
+        dataIndex: "code",
+      },
+      {
+        title: "Actions",
+        width: 96,
+        render: (_, record) => (
+          <Button
+            size="small"
+            status="danger"
+            onClick={() => handleConfirmRemoveRole(record)}
+          >
+            {"\u79fb\u9664"}
+          </Button>
+        ),
+      },
+    ],
+    [selectedUserRoles],
+  );
 
   return (
     <AdminUsersPageDiv>
