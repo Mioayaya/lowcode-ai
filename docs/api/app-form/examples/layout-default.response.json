@@ -1,0 +1,13 @@
+{
+  "code": "OK",
+  "message": "ok",
+  "data": {
+    "formId": 12,
+    "layoutType": "default",
+    "schema": {
+      "version": 1,
+      "widgets": []
+    }
+  },
+  "requestId": "req-001"
+}

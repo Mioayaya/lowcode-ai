@@ -58,6 +58,24 @@ func (s Service) EnsureBackendConsoleAccess(ctx context.Context, userID uint64) 
 	return ErrForbidden
 }
 
+func (s Service) EnsureAppFormManage(ctx context.Context, userID uint64) error {
+	var permissionCount int64
+	if err := s.db.WithContext(ctx).
+		Table("permissions p").
+		Joins("JOIN role_permissions rp ON rp.permission_id = p.id").
+		Joins("JOIN user_roles ur ON ur.role_id = rp.role_id").
+		Joins("JOIN roles r ON r.id = ur.role_id").
+		Where("ur.user_id = ? AND p.code IN ? AND r.deleted_at IS NULL AND r.status = 'active' AND p.deleted_at IS NULL AND p.status = 'active'", userID, []string{SystemAdminPermissionCode, AppFormManageCode}).
+		Count(&permissionCount).Error; err != nil {
+		return err
+	}
+	if permissionCount > 0 {
+		return nil
+	}
+
+	return ErrForbidden
+}
+
 func (s Service) ListUsers(ctx context.Context) ([]UserListItem, error) {
 	var users []User
 	if err := s.db.WithContext(ctx).

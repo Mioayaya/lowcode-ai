@@ -4,11 +4,11 @@ This document is the stable API context for other project skills and agents.
 It summarizes the currently implemented backend HTTP API, response contract,
 authentication convention, and extension rules.
 
-Source of truth for machine-readable API schema:
+Source of truth for API contracts:
 
 - Runtime page: `http://localhost:8080/`
-- OpenAPI JSON: `http://localhost:8080/api/openapi.json`
-- Local file: `backend/internal/app/static/openapi.json`
+- Module docs: `docs/api/<module>/README.md`
+- Request and response examples: `docs/api/<module>/examples/*.json`
 
 ## Runtime
 
@@ -130,14 +130,6 @@ Backend API documentation entry page.
 Response:
 
 - `200 text/html`
-
-### `GET /api/openapi.json`
-
-Machine-readable OpenAPI 3.0 document.
-
-Response:
-
-- `200 application/json`
 
 ### `GET /api/health/live`
 
@@ -515,9 +507,9 @@ Protected permission behavior:
 
 - Permission `system:admin:all` returns `PROTECTED_PERMISSION` and cannot be deleted.
 
-## Planned App And Form Builder API
+## Implemented App And Form Builder API
 
-The following endpoints are the planned REST surface for the application and form configuration slice. Paths include the global `/api` prefix used by the backend.
+The following endpoints implement the application and form configuration slice. Paths include the global `/api` prefix used by the backend.
 
 Authentication:
 
@@ -688,6 +680,15 @@ Auth module:
 - `backend/internal/modules/auth/password.go`: bcrypt password hashing and verification.
 - `backend/internal/modules/auth/dto.go`: request and response DTOs.
 
+Form module:
+
+- `backend/internal/modules/form/handler.go`: app, directory, form, field, layout, and view HTTP endpoints.
+- `backend/internal/modules/form/service.go`: permission-protected application/form configuration rules.
+- `backend/internal/modules/form/model.go`: GORM table mappings for app/form configuration tables.
+- `backend/internal/modules/form/dto.go`: request and response DTOs.
+- API contract: `docs/api/app-form/README.md`
+- Examples: `docs/api/app-form/examples/*.json`
+
 Middleware:
 
 - `backend/internal/middleware/request_id.go`
@@ -698,7 +699,7 @@ Shared response:
 
 - `backend/internal/response/response.go`
 
-## Database Tables Used By Auth
+## Database Tables Used By Current Backend APIs
 
 Auth currently depends on:
 
@@ -708,14 +709,24 @@ Auth currently depends on:
 - `user_roles`
 - `role_permissions`
 
+App and form builder currently depends on:
+
+- `apps`
+- `app_directories`
+- `forms`
+- `form_fields`
+- `form_layouts`
+- `form_views`
+
 Database table documentation:
 
 - `docs/database/auth基础表.md`
 - `docs/database/app_form基础表.md`
 
-Migration:
+Migrations:
 
 - `backend/migrations/000001_init_auth.up.sql`
+- `backend/migrations/000005_app_form_config.up.sql`
 
 ## Extension Rules For Future Skills
 
@@ -726,9 +737,10 @@ When adding backend APIs:
 3. Keep business rules and permission checks in `service.go`.
 4. Keep database table mappings in `model.go`.
 5. Register routes from `backend/internal/app/app.go`.
-6. Update `backend/internal/app/static/openapi.json`.
-7. Update this document when the public API surface changes.
-8. Add or update tests when behavior changes.
+6. Add or update `docs/api/<module>/README.md`.
+7. Add or update request and response examples under `docs/api/<module>/examples/`.
+8. Update this overview document when cross-module API conventions or code maps change.
+9. Add or update tests when behavior changes.
 
 Security rules:
 

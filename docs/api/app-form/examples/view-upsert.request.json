@@ -1,0 +1,9 @@
+{
+  "name": "默认视图",
+  "config": {
+    "version": 1,
+    "columns": [],
+    "searchFields": [],
+    "sort": []
+  }
+}

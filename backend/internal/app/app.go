@@ -14,6 +14,7 @@ import (
 	"lowcode/backend/internal/middleware"
 	adminmodule "lowcode/backend/internal/modules/admin"
 	"lowcode/backend/internal/modules/auth"
+	formmodule "lowcode/backend/internal/modules/form"
 	"lowcode/backend/internal/response"
 )
 
@@ -72,9 +73,6 @@ func (a *App) Router() http.Handler {
 	})
 
 	api := router.Group("/api")
-	api.GET("/openapi.json", func(ctx *gin.Context) {
-		ctx.Data(http.StatusOK, "application/json; charset=utf-8", []byte(openAPISpecJSON))
-	})
 
 	// Auth 模块在这里完成依赖组装：
 	// config -> token manager -> auth middleware -> service -> handler -> routes。
@@ -91,6 +89,9 @@ func (a *App) Router() http.Handler {
 	adminHandler := adminmodule.NewHandler(adminService, authService)
 	adminGroup := api.Group("/admin")
 	adminHandler.RegisterRoutes(adminGroup, authMiddleware.RequireAuth())
+	formService := formmodule.NewService(a.db)
+	formHandler := formmodule.NewHandler(formService, authService)
+	formHandler.RegisterRoutes(api, authMiddleware.RequireAuth())
 
 	api.GET("/health/live", func(ctx *gin.Context) {
 		response.OK(ctx, gin.H{"status": "ok"})

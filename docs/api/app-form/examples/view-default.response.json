@@ -1,0 +1,17 @@
+{
+  "code": "OK",
+  "message": "ok",
+  "data": {
+    "id": 20,
+    "formId": 12,
+    "name": "默认视图",
+    "config": {
+      "version": 1,
+      "columns": [],
+      "searchFields": [],
+      "sort": []
+    },
+    "isDefault": true
+  },
+  "requestId": "req-001"
+}

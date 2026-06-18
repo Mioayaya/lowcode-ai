@@ -1,0 +1,16 @@
+{
+  "code": "OK",
+  "message": "ok",
+  "data": [
+    {
+      "id": 12,
+      "appId": 1,
+      "name": "供应商",
+      "formKey": "supplier",
+      "dbKey": "supplier",
+      "description": "",
+      "status": "draft"
+    }
+  ],
+  "requestId": "req-001"
+}

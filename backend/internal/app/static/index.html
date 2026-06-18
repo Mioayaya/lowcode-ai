@@ -158,10 +158,9 @@
   <main>
     <div class="status">服务已运行</div>
     <h1>LowCode Backend API</h1>
-    <p class="summary">这是后端 API 文档入口。当前采用 OpenAPI 作为接口契约，后续新增接口时同步维护机器可读规范和页面说明。</p>
+    <p class="summary">这是后端 API 文档入口。接口契约以仓库内模块化 Markdown 文档和示例 JSON 为准。</p>
 
     <div class="links">
-      <a class="button" href="/api/openapi.json">OpenAPI JSON</a>
       <a class="button" href="/api/health/live">Live Check</a>
       <a class="button" href="/api/health/ready">Ready Check</a>
     </div>
@@ -185,11 +184,6 @@
           <td><span class="method">GET</span></td>
           <td><code>/api/health/ready</code></td>
           <td>服务就绪检查。后端可连接 MySQL 时返回 OK。</td>
-        </tr>
-        <tr>
-          <td><span class="method">GET</span></td>
-          <td><code>/api/openapi.json</code></td>
-          <td>后端 OpenAPI 3.0 JSON 文档，可供工具、测试和前端联调使用。</td>
         </tr>
         <tr>
           <td><span class="method">POST</span></td>
@@ -226,12 +220,17 @@
           <td><code>/api/admin/auth/permissions</code></td>
           <td>后台权限管理。内置 <code>system:admin:all</code> 权限不可删除。</td>
         </tr>
+        <tr>
+          <td><span class="method">GET/POST/PUT/DELETE</span></td>
+          <td><code>/api/apps</code>、<code>/api/forms</code></td>
+          <td>应用与表单配置接口。详细契约见 <code>docs/api/app-form/</code>。</td>
+        </tr>
       </tbody>
     </table>
 
     <h2>维护约定</h2>
     <ul>
-      <li>新增或变更接口时，同步更新 <code>openapi.json</code>。</li>
+      <li>新增或变更接口时，在 <code>docs/api/&lt;module&gt;/</code> 下维护说明 Markdown 和示例 JSON。</li>
       <li>后端统一响应结构为 <code>code</code>、<code>message</code>、<code>data</code>、<code>requestId</code>。</li>
       <li>后台当前采用 5 个粗粒度权限：RBAC 管理、表单和应用管理、动作流管理、审批流管理、后台查看。</li>
       <li>业务接口必须在后端做权限校验，前端权限只用于体验优化。</li>

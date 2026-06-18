@@ -1,0 +1,16 @@
+{
+  "code": "OK",
+  "message": "ok",
+  "data": [
+    {
+      "id": 100,
+      "name": "供应商名称",
+      "fieldKey": "supplier_name",
+      "type": "text",
+      "isRequired": true,
+      "config": {},
+      "sortOrder": 1
+    }
+  ],
+  "requestId": "req-001"
+}

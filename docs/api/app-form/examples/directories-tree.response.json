@@ -1,0 +1,24 @@
+{
+  "code": "OK",
+  "message": "ok",
+  "data": [
+    {
+      "id": 1,
+      "appId": 1,
+      "name": "基础资料",
+      "sortOrder": 0,
+      "children": [
+        {
+          "id": 2,
+          "appId": 1,
+          "parentId": 1,
+          "formId": 12,
+          "name": "供应商",
+          "sortOrder": 0,
+          "children": []
+        }
+      ]
+    }
+  ],
+  "requestId": "req-001"
+}
