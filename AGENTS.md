@@ -21,7 +21,9 @@ Build an internal low-code platform with form modeling, data entry, action flows
 
 ## Work Rules
 
-- Read `低代码平台开发文档.md` before major design or implementation work.
+- Treat `低代码平台开发文档.md` as historical background only; skills should not require reading it before work.
+- Use `docs/architecture/平台统筹.md` as the architecture source of truth after the architect skill creates it.
+- If `docs/architecture/平台统筹.md` does not exist and the task depends on cross-module architecture decisions, ask the architect skill to create or update it first.
 - Prefer small vertical slices over broad unfinished scaffolding.
 - Add or update tests when behavior changes.
 - Before finishing, run the relevant build, lint, or test command when available.

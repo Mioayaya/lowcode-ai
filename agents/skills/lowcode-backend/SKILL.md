@@ -7,7 +7,7 @@ description: Use for implementing or modifying the Go backend of the low-code pl
 
 ## Work
 
-1. Read `AGENTS.md`; read `低代码平台开发文档.md` when adding or changing a core module.
+1. Read `AGENTS.md`; wait for `docs/architecture/平台统筹.md` when cross-module architecture guidance is needed.
 2. Keep code inside the modular monolith structure: `cmd/server`, `internal/app`, `internal/config`, `internal/middleware`, `internal/modules/*`, `pkg`, and `migrations`.
 3. Implement by domain module first. Avoid cross-module imports that make ownership unclear.
 4. For write APIs, define transaction boundaries explicitly. Include idempotency or duplicate-submit handling for actions, workflow transitions, and submissions.
