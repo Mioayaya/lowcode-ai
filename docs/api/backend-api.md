@@ -515,6 +515,160 @@ Protected permission behavior:
 
 - Permission `system:admin:all` returns `PROTECTED_PERMISSION` and cannot be deleted.
 
+## Planned App And Form Builder API
+
+The following endpoints are the planned REST surface for the application and form configuration slice. Paths include the global `/api` prefix used by the backend.
+
+Authentication:
+
+- Required for all endpoints.
+- Mutating endpoints require `builder:app_form:manage` or `system:admin:all`.
+- Read endpoints for unpublished configuration require `builder:app_form:manage` or `system:admin:all`.
+
+### Apps
+
+```text
+GET    /api/apps
+POST   /api/apps
+DELETE /api/apps/{id}
+```
+
+Request body for `POST /api/apps`:
+
+```json
+{
+  "name": "采购管理",
+  "icon": "IconApps",
+  "isPublished": false
+}
+```
+
+### App Directories
+
+```text
+GET  /api/apps/{appId}/directories
+POST /api/apps/{appId}/directories
+PUT  /api/directories/{id}/link-form
+```
+
+`GET /api/apps/{appId}/directories` returns a tree. Directory nodes may have `formId = null`.
+
+Request body for `POST /api/apps/{appId}/directories`:
+
+```json
+{
+  "name": "基础资料",
+  "parentId": null
+}
+```
+
+Request body for `PUT /api/directories/{id}/link-form`:
+
+```json
+{
+  "formId": 12
+}
+```
+
+### Form Basics
+
+```text
+GET    /api/apps/{appId}/forms
+POST   /api/apps/{appId}/forms
+DELETE /api/forms/{id}
+GET    /api/forms/{id}
+```
+
+Request body for `POST /api/apps/{appId}/forms`:
+
+```json
+{
+  "name": "供应商",
+  "formKey": "supplier",
+  "dbKey": "supplier"
+}
+```
+
+Validation:
+
+- `formKey` and `dbKey` are required.
+- `formKey` and `dbKey` must match `^[A-Za-z][A-Za-z0-9_]*$`.
+- `formKey` is unique within the app.
+- `dbKey` is globally unique in phase one.
+- Creating a form also creates an empty `default` layout in the same transaction.
+
+### Form Fields
+
+```text
+GET /api/forms/{id}/fields
+PUT /api/forms/{id}/fields
+```
+
+`PUT /api/forms/{id}/fields` replaces the current field list as a whole for the first slice.
+
+Request body:
+
+```json
+{
+  "fields": [
+    {
+      "name": "供应商名称",
+      "fieldKey": "supplier_name",
+      "type": "text",
+      "isRequired": true,
+      "config": {}
+    }
+  ]
+}
+```
+
+### Form Layouts
+
+```text
+GET /api/forms/{id}/layouts/{layoutType}
+PUT /api/forms/{id}/layouts/{layoutType}
+```
+
+Allowed `layoutType` values:
+
+- `default`
+- `new`
+- `edit`
+- `view`
+
+Request body:
+
+```json
+{
+  "schema": {
+    "version": 1,
+    "widgets": []
+  }
+}
+```
+
+### Form Views
+
+```text
+GET /api/forms/{id}/views
+PUT /api/forms/{id}/views
+```
+
+The first slice treats the list view as one replaceable default view configuration. Later iterations can expand this to multiple named views.
+
+Request body:
+
+```json
+{
+  "name": "默认视图",
+  "config": {
+    "version": 1,
+    "columns": [],
+    "searchFields": []
+  }
+}
+```
+
 ## Backend Code Map
 
 Main startup:
@@ -557,6 +711,7 @@ Auth currently depends on:
 Database table documentation:
 
 - `docs/database/auth基础表.md`
+- `docs/database/app_form基础表.md`
 
 Migration:
 
