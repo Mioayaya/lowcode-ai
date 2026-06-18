@@ -4,7 +4,10 @@ import {
   selectAuthState,
   selectHasAdminAccess,
 } from "../../store/slices/authSlice";
-import { selectThemeMode, toggleThemeMode } from "../../store/slices/themeSlice";
+import {
+  selectActiveThemeMode,
+  toggleThemeMode,
+} from "../../store/slices/themeSlice";
 import {
   AppShellActionBarSection,
   AppShellBrandSection,
@@ -36,13 +39,9 @@ const adminNavItems = [
   { to: "/admin/settings", label: "\u7cfb\u7edf\u8bbe\u7f6e" },
 ];
 
-function getThemeModeLabel(mode: "light" | "dark" | "system") {
-  if (mode === "system") {
-    return "System";
-  }
-
+const getThemeModeLabel = (mode: "light" | "dark") => {
   return mode === "dark" ? "Dark" : "Light";
-}
+};
 
 type ShellNavItemType = {
   to: string;
@@ -55,15 +54,15 @@ type AppShellLayoutPropsType = {
   workspaceLabel: string;
 };
 
-function AppShellLayout({
+const AppShellLayout = ({
   mode,
   navItems,
   workspaceLabel,
-}: AppShellLayoutPropsType) {
+}: AppShellLayoutPropsType) => {
   const dispatch = useAppDispatch();
   const auth = useAppSelector(selectAuthState);
   const hasAdminAccess = useAppSelector(selectHasAdminAccess);
-  const themeMode = useAppSelector(selectThemeMode);
+  const themeMode = useAppSelector(selectActiveThemeMode);
 
   return (
     <AppShellLayoutDiv>
@@ -112,9 +111,9 @@ function AppShellLayout({
       </AppShellViewportSection>
     </AppShellLayoutDiv>
   );
-}
+};
 
-export function FrontOfficeLayout() {
+export const FrontOfficeLayout = () => {
   return (
     <AppShellLayout
       mode="front"
@@ -122,9 +121,9 @@ export function FrontOfficeLayout() {
       workspaceLabel="Workspace"
     />
   );
-}
+};
 
-export function AdminShellLayout() {
+export const AdminShellLayout = () => {
   return (
     <AppShellLayout
       mode="admin"
@@ -132,4 +131,4 @@ export function AdminShellLayout() {
       workspaceLabel="Admin Console"
     />
   );
-}
+};

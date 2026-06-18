@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { Button, Form, Input, Message } from "@arco-design/web-react";
 import type { FormProps } from "@arco-design/web-react";
-import { listSystemSettingsApi, updateSystemSettingApi } from "../../api/admin";
+import {
+  listSystemSettingsApi,
+  updateSystemSettingApi,
+} from "../../shared/api/admin";
+import { MioAdminPageHeader } from "../../components/admin-page-header";
 import { useAppSelector } from "../../store/hooks";
 import { selectAuthState } from "../../store/slices/authSlice";
 import {
-  AdminSettingsHeaderSection,
   AdminSettingsPageDiv,
   AdminSettingsPanelSection,
 } from "./style";
@@ -16,7 +19,7 @@ type SettingsFormType = {
   defaultUserPassword: string;
 };
 
-export function AdminSettingsPage() {
+export const AdminSettingsPage = () => {
   const auth = useAppSelector(selectAuthState);
   const [loading, setLoading] = useState(false);
   const [defaultUserPassword, setDefaultUserPassword] = useState("");
@@ -75,10 +78,10 @@ export function AdminSettingsPage() {
 
   return (
     <AdminSettingsPageDiv>
-      <AdminSettingsHeaderSection>
-        <p>System Settings</p>
-        <h1>{"\u7cfb\u7edf\u8bbe\u7f6e"}</h1>
-      </AdminSettingsHeaderSection>
+      <MioAdminPageHeader
+        eyebrow="System Settings"
+        title={"\u7cfb\u7edf\u8bbe\u7f6e"}
+      />
 
       <AdminSettingsPanelSection>
         <Form<SettingsFormType>
@@ -101,4 +104,4 @@ export function AdminSettingsPage() {
       </AdminSettingsPanelSection>
     </AdminSettingsPageDiv>
   );
-}
+};

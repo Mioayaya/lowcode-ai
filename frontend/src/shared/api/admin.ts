@@ -48,54 +48,54 @@ export interface ICreateAdminUserRequestType {
   status?: string;
 }
 
-export async function listAdminPermissionsApi(token: string) {
+export const listAdminPermissionsApi = async (token: string) => {
   return requestJson<IAdminPermissionType[]>("/api/admin/auth/permissions", {
     token,
   });
-}
+};
 
-export async function listAdminRolesApi(token: string) {
+export const listAdminRolesApi = async (token: string) => {
   return requestJson<IAdminRoleType[]>("/api/admin/auth/roles", {
     token,
   });
-}
+};
 
-export async function createAdminRoleApi(
+export const createAdminRoleApi = async (
   token: string,
   payload: ICreateAdminRoleRequestType,
-) {
+) => {
   return requestJson<IAdminRoleType>("/api/admin/auth/roles", {
     method: "POST",
     token,
     body: payload,
   });
-}
+};
 
-export async function listAdminUsersApi(token: string) {
+export const listAdminUsersApi = async (token: string) => {
   return requestJson<IAdminUserType[]>("/api/admin/auth/users", {
     token,
   });
-}
+};
 
-export async function createAdminUserApi(
+export const createAdminUserApi = async (
   token: string,
   payload: ICreateAdminUserRequestType,
-) {
+) => {
   return requestJson<IAdminUserType>("/api/admin/auth/users", {
     method: "POST",
     token,
     body: payload,
   });
-}
+};
 
-export async function deleteAdminUserApi(token: string, userId: number) {
+export const deleteAdminUserApi = async (token: string, userId: number) => {
   return requestJson<{ deleted: boolean }>(`/api/admin/auth/users/${userId}`, {
     method: "DELETE",
     token,
   });
-}
+};
 
-export async function resetAdminUserPasswordApi(token: string, userId: number) {
+export const resetAdminUserPasswordApi = async (token: string, userId: number) => {
   return requestJson<{ updated: boolean }>(
     `/api/admin/auth/users/${userId}/reset-password`,
     {
@@ -103,13 +103,13 @@ export async function resetAdminUserPasswordApi(token: string, userId: number) {
       token,
     },
   );
-}
+};
 
-export async function assignAdminUserRolesApi(
+export const assignAdminUserRolesApi = async (
   token: string,
   userId: number,
   roleIds: number[],
-) {
+) => {
   return requestJson<{ updated: boolean }>(
     `/api/admin/auth/users/${userId}/roles`,
     {
@@ -120,19 +120,19 @@ export async function assignAdminUserRolesApi(
       },
     },
   );
-}
+};
 
-export async function listSystemSettingsApi(token: string) {
+export const listSystemSettingsApi = async (token: string) => {
   return requestJson<ISystemSettingType[]>("/api/admin/settings", {
     token,
   });
-}
+};
 
-export async function updateSystemSettingApi(
+export const updateSystemSettingApi = async (
   token: string,
   key: string,
   value: string,
-) {
+) => {
   return requestJson<ISystemSettingType>(
     `/api/admin/settings/${encodeURIComponent(key)}`,
     {
@@ -143,13 +143,13 @@ export async function updateSystemSettingApi(
       },
     },
   );
-}
+};
 
-export async function assignAdminRolePermissionsApi(
+export const assignAdminRolePermissionsApi = async (
   token: string,
   roleId: number,
   permissionIds: number[],
-) {
+) => {
   return requestJson<{ updated: boolean }>(
     `/api/admin/auth/roles/${roleId}/permissions`,
     {
@@ -160,4 +160,4 @@ export async function assignAdminRolePermissionsApi(
       },
     },
   );
-}
+};

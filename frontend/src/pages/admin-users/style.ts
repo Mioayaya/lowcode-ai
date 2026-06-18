@@ -5,30 +5,6 @@ export const AdminUsersPageDiv = styled.div({
   gap: 16,
 });
 
-export const AdminUsersHeaderSection = styled.section(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 16,
-
-  p: {
-    margin: "0 0 6px",
-    color: theme.colors.textTertiary,
-    fontSize: 13,
-    textTransform: "uppercase",
-  },
-
-  h1: {
-    margin: 0,
-  },
-}));
-
-export const AdminUsersToolbarSection = styled.div({
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-});
-
 export const AdminUsersPanelSection = styled.section(({ theme }) => ({
   border: `1px solid ${theme.colors.border}`,
   borderRadius: 8,

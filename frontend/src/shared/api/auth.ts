@@ -1,5 +1,5 @@
 import { requestJson } from "./http";
-import type { IAuthStateType, IPermissionType, IUserType } from "../types/auth";
+import type { IAuthStateType, IPermissionType, IUserType } from "../../types/auth";
 
 export interface ILoginRequestType {
   account: string;
@@ -11,6 +11,13 @@ export interface IResetPasswordRequestType {
   password: string;
 }
 
+export interface IRegisterRequestType {
+  username: string;
+  displayName: string;
+  email: string;
+  password: string;
+}
+
 interface IAuthResponseType {
   accessToken: string;
   tokenType: string;
@@ -18,33 +25,40 @@ interface IAuthResponseType {
   user: IUserType;
 }
 
-export async function loginApi(payload: ILoginRequestType) {
+export const loginApi = async (payload: ILoginRequestType) => {
   return requestJson<IAuthResponseType>("/api/auth/login", {
     method: "POST",
     body: payload,
   });
-}
+};
 
-export async function profileApi(token: string) {
+export const registerApi = async (payload: IRegisterRequestType) => {
+  return requestJson<{ created: boolean }>("/api/auth/register", {
+    method: "POST",
+    body: payload,
+  });
+};
+
+export const profileApi = async (token: string) => {
   return requestJson<IUserType>("/api/auth/profile", {
     token,
   });
-}
+};
 
-export async function permissionsApi(token: string) {
+export const permissionsApi = async (token: string) => {
   return requestJson<IPermissionType[]>("/api/auth/permissions", {
     token,
   });
-}
+};
 
-export async function resetPasswordApi(payload: IResetPasswordRequestType) {
+export const resetPasswordApi = async (payload: IResetPasswordRequestType) => {
   return requestJson<{ updated: boolean }>("/api/auth/reset-password", {
     method: "POST",
     body: payload,
   });
-}
+};
 
-export function toAuthState(payload: IAuthResponseType): IAuthStateType {
+export const toAuthState = (payload: IAuthResponseType): IAuthStateType => {
   return {
     accessToken: payload.accessToken,
     tokenType: payload.tokenType,
@@ -54,4 +68,4 @@ export function toAuthState(payload: IAuthResponseType): IAuthStateType {
     initialized: true,
     permissionsLoaded: false,
   };
-}
+};

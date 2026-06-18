@@ -5,30 +5,6 @@ export const AdminRolesPageDiv = styled.div({
   gap: 16,
 });
 
-export const AdminRolesHeaderSection = styled.section(({ theme }) => ({
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  gap: 16,
-
-  p: {
-    margin: "0 0 6px",
-    color: theme.colors.textTertiary,
-    fontSize: 13,
-    textTransform: "uppercase",
-  },
-
-  h1: {
-    margin: 0,
-  },
-}));
-
-export const AdminRolesToolbarSection = styled.div({
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-});
-
 export const AdminRolesPanelSection = styled.section(({ theme }) => ({
   border: `1px solid ${theme.colors.border}`,
   borderRadius: 8,

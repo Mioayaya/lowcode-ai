@@ -17,7 +17,7 @@ type AppProvidersPropsType = {
   children: ReactNode;
 };
 
-function getSystemColorScheme(): ColorSchemeType {
+const getSystemColorScheme = (): ColorSchemeType => {
   if (
     typeof window !== "undefined" &&
     window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -26,9 +26,9 @@ function getSystemColorScheme(): ColorSchemeType {
   }
 
   return "light";
-}
+};
 
-function ThemeRuntimeProvider({ children }: AppProvidersPropsType) {
+const ThemeRuntimeProvider = ({ children }: AppProvidersPropsType) => {
   const dispatch = useAppDispatch();
   const auth = useAppSelector(selectAuthState);
   const mode = useAppSelector(selectThemeMode);
@@ -72,12 +72,12 @@ function ThemeRuntimeProvider({ children }: AppProvidersPropsType) {
       {children}
     </ThemeProvider>
   );
-}
+};
 
-export function AppProviders({ children }: AppProvidersPropsType) {
+export const AppProviders = ({ children }: AppProvidersPropsType) => {
   return (
     <Provider store={store}>
       <ThemeRuntimeProvider>{children}</ThemeRuntimeProvider>
     </Provider>
   );
-}
+};

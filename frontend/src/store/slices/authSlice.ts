@@ -4,15 +4,15 @@ import {
   permissionsApi,
   profileApi,
   type ILoginRequestType,
-} from "../../api/auth";
-import type { ApiError } from "../../api/http";
+} from "../../shared/api/auth";
+import type { ApiError } from "../../shared/api/http";
 import type { IAuthStateType } from "../../types/auth";
 import type { RootStateType } from "..";
 
 const storageKey = "lowcode.auth";
 const adminPermissionCodes = new Set(["admin:console:view", "system:admin:all"]);
 
-function persistAuthState(state: IAuthStateType) {
+const persistAuthState = (state: IAuthStateType) => {
   if (typeof window === "undefined") {
     return;
   }
@@ -29,9 +29,9 @@ function persistAuthState(state: IAuthStateType) {
       permissionsLoaded: state.permissionsLoaded,
     }),
   );
-}
+};
 
-function loadAuthState(): Pick<
+const loadAuthState = (): Pick<
   IAuthStateType,
   | "accessToken"
   | "tokenType"
@@ -40,7 +40,7 @@ function loadAuthState(): Pick<
   | "permissions"
   | "initialized"
   | "permissionsLoaded"
-> {
+> => {
   if (typeof window === "undefined") {
     return {
       accessToken: null,
@@ -94,7 +94,7 @@ function loadAuthState(): Pick<
       permissionsLoaded: true,
     };
   }
-}
+};
 
 const initialState: IAuthStateType = loadAuthState();
 
@@ -103,7 +103,7 @@ type LoginRejectedValueType = {
   message: string;
 };
 
-function toLoginRejectedValue(error: unknown): LoginRejectedValueType {
+const toLoginRejectedValue = (error: unknown): LoginRejectedValueType => {
   if (typeof error === "object" && error !== null) {
     const apiError = error as Partial<ApiError> & {
       code?: unknown;
@@ -123,7 +123,7 @@ function toLoginRejectedValue(error: unknown): LoginRejectedValueType {
     code: "REQUEST_FAILED",
     message: "Login failed",
   };
-}
+};
 
 export const loginThunk = createAsyncThunk<
   Awaited<ReturnType<typeof loginApi>>,

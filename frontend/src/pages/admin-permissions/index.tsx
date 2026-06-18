@@ -5,11 +5,11 @@ import { useNavigate } from "react-router-dom";
 import {
   listAdminPermissionsApi,
   type IAdminPermissionType,
-} from "../../api/admin";
+} from "../../shared/api/admin";
+import { MioAdminPageHeader } from "../../components/admin-page-header";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logout, selectAuthState } from "../../store/slices/authSlice";
 import {
-  AdminPermissionsHeaderSection,
   AdminPermissionsPageDiv,
   AdminPermissionsPanelSection,
   AdminPermissionsResizeHandleSpan,
@@ -25,16 +25,16 @@ const defaultColumnWidths: Record<PermissionColumnKeyType, number> = {
   status: 160,
 };
 
-function isUnauthorizedApiError(error: unknown) {
+const isUnauthorizedApiError = (error: unknown) => {
   return (
     typeof error === "object" &&
     error !== null &&
     "status" in error &&
     (error as { status?: unknown }).status === 401
   );
-}
+};
 
-export function AdminPermissionsPage() {
+export const AdminPermissionsPage = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const auth = useAppSelector(selectAuthState);
@@ -155,10 +155,10 @@ export function AdminPermissionsPage() {
 
   return (
     <AdminPermissionsPageDiv>
-      <AdminPermissionsHeaderSection>
-        <p>Permission Management</p>
-        <h1>{"\u6743\u9650\u7ba1\u7406"}</h1>
-      </AdminPermissionsHeaderSection>
+      <MioAdminPageHeader
+        eyebrow="Permission Management"
+        title={"\u6743\u9650\u7ba1\u7406"}
+      />
 
       <AdminPermissionsPanelSection>
         <Table
@@ -173,4 +173,4 @@ export function AdminPermissionsPage() {
       </AdminPermissionsPanelSection>
     </AdminPermissionsPageDiv>
   );
-}
+};

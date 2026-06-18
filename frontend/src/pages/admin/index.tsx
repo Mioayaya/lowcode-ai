@@ -1,6 +1,6 @@
 import { AdminPageDiv, AdminPanelSection } from "./style";
 
-export function AdminPage() {
+export const AdminPage = () => {
   return (
     <AdminPageDiv>
       <AdminPanelSection>
@@ -9,4 +9,4 @@ export function AdminPage() {
       </AdminPanelSection>
     </AdminPageDiv>
   );
-}
+};

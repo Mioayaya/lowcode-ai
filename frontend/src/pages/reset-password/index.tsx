@@ -1,7 +1,7 @@
 import { Button, Form, Input, Message } from "@arco-design/web-react";
 import type { FormProps } from "@arco-design/web-react";
 import { Link, useNavigate } from "react-router-dom";
-import { resetPasswordApi } from "../../api/auth";
+import { resetPasswordApi } from "../../shared/api/auth";
 import {
   ResetPasswordCardSection,
   ResetPasswordFooterDiv,
@@ -17,7 +17,7 @@ type ResetPasswordFormType = {
   confirmPassword: string;
 };
 
-export function ResetPasswordPage() {
+export const ResetPasswordPage = () => {
   const navigate = useNavigate();
 
   const handleSubmit: FormProps<ResetPasswordFormType>["onSubmit"] = async (
@@ -121,4 +121,4 @@ export function ResetPasswordPage() {
       </ResetPasswordWrapDiv>
     </ResetPasswordPageDiv>
   );
-}
+};

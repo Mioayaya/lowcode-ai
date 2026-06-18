@@ -5,7 +5,7 @@ type PlaceholderPagePropsType = {
   title: string;
 };
 
-export function PlaceholderPage({ title }: PlaceholderPagePropsType) {
+export const PlaceholderPage = ({ title }: PlaceholderPagePropsType) => {
   return (
     <PlaceholderPageDiv>
       <PlaceholderPanelSection>
@@ -15,4 +15,4 @@ export function PlaceholderPage({ title }: PlaceholderPagePropsType) {
       </PlaceholderPanelSection>
     </PlaceholderPageDiv>
   );
-}
+};

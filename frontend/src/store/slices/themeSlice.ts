@@ -1,6 +1,6 @@
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
 import type { RootStateType } from "..";
-import type { ThemeModeType } from "../../constants/theme";
+import type { ColorSchemeType, ThemeModeType } from "../../constants/theme";
 
 interface IThemeState {
   mode: ThemeModeType;
@@ -8,6 +8,17 @@ interface IThemeState {
 
 const initialState: IThemeState = {
   mode: "system",
+};
+
+const getSystemColorScheme = (): ColorSchemeType => {
+  if (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  ) {
+    return "dark";
+  }
+
+  return "light";
 };
 
 const themeSlice = createSlice({
@@ -19,7 +30,7 @@ const themeSlice = createSlice({
     },
     toggleThemeMode(state) {
       if (state.mode === "system") {
-        state.mode = "dark";
+        state.mode = getSystemColorScheme() === "dark" ? "light" : "dark";
         return;
       }
 
@@ -31,5 +42,8 @@ const themeSlice = createSlice({
 export const { setThemeMode, toggleThemeMode } = themeSlice.actions;
 
 export const selectThemeMode = (state: RootStateType) => state.theme.mode;
+
+export const selectActiveThemeMode = (state: RootStateType): ColorSchemeType =>
+  state.theme.mode === "system" ? getSystemColorScheme() : state.theme.mode;
 
 export default themeSlice.reducer;

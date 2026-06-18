@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Drawer, Dropdown, Form, Input, Menu, Message, Modal, Select, Table, Tag } from "@arco-design/web-react";
+import {
+  Button,
+  Drawer,
+  Dropdown,
+  Form,
+  Input,
+  Menu,
+  Message,
+  Modal,
+  Select,
+  Table,
+  Tag,
+} from "@arco-design/web-react";
 import type { FormProps, TableColumnProps } from "@arco-design/web-react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -11,16 +23,15 @@ import {
   resetAdminUserPasswordApi,
   type IAdminRoleType,
   type IAdminUserType,
-} from "../../api/admin";
+} from "../../shared/api/admin";
+import { MioAdminPageHeader } from "../../components/admin-page-header";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logout, selectAuthState } from "../../store/slices/authSlice";
 import {
   AdminUsersDrawerSection,
-  AdminUsersHeaderSection,
   AdminUsersPageDiv,
   AdminUsersPanelSection,
   AdminUsersSummaryDiv,
-  AdminUsersToolbarSection,
 } from "./style";
 
 type UserFormType = {
@@ -35,20 +46,20 @@ type AddRoleFormType = {
   roleId: number;
 };
 
-function isUnauthorizedApiError(error: unknown) {
+const isUnauthorizedApiError = (error: unknown) => {
   return (
     typeof error === "object" &&
     error !== null &&
     "status" in error &&
     (error as { status?: unknown }).status === 401
   );
-}
+};
 
-function codeSummary(codes: string[] | undefined) {
+const codeSummary = (codes: string[] | undefined) => {
   return codes && codes.length > 0 ? codes.join(", ") : "-";
-}
+};
 
-export function AdminUsersPage() {
+export const AdminUsersPage = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const auth = useAppSelector(selectAuthState);
@@ -326,17 +337,15 @@ export function AdminUsersPage() {
 
   return (
     <AdminUsersPageDiv>
-      <AdminUsersHeaderSection>
-        <div>
-          <p>User Management</p>
-          <h1>{"\u7528\u6237\u7ba1\u7406"}</h1>
-        </div>
-        <AdminUsersToolbarSection>
+      <MioAdminPageHeader
+        eyebrow="User Management"
+        title={"\u7528\u6237\u7ba1\u7406"}
+        actions={
           <Button type="primary" onClick={() => setCreateVisible(true)}>
             {"\u65b0\u5efa"}
           </Button>
-        </AdminUsersToolbarSection>
-      </AdminUsersHeaderSection>
+        }
+      />
 
       <AdminUsersPanelSection>
         <Table
@@ -463,4 +472,4 @@ export function AdminUsersPage() {
       </Modal>
     </AdminUsersPageDiv>
   );
-}
+};

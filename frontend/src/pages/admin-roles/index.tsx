@@ -19,16 +19,15 @@ import {
   listAdminRolesApi,
   type IAdminPermissionType,
   type IAdminRoleType,
-} from "../../api/admin";
+} from "../../shared/api/admin";
+import { MioAdminPageHeader } from "../../components/admin-page-header";
 import { useAppDispatch, useAppSelector } from "../../store/hooks";
 import { logout, selectAuthState } from "../../store/slices/authSlice";
 import {
   AdminRolesDrawerSection,
-  AdminRolesHeaderSection,
   AdminRolesPageDiv,
   AdminRolesPanelSection,
   AdminRolesPermissionSummaryDiv,
-  AdminRolesToolbarSection,
 } from "./style";
 
 type RoleFormType = {
@@ -42,20 +41,20 @@ type AddPermissionFormType = {
   permissionId: number;
 };
 
-function isUnauthorizedApiError(error: unknown) {
+const isUnauthorizedApiError = (error: unknown) => {
   return (
     typeof error === "object" &&
     error !== null &&
     "status" in error &&
     (error as { status?: unknown }).status === 401
   );
-}
+};
 
-function permissionSummary(codes: string[] | undefined) {
+const permissionSummary = (codes: string[] | undefined) => {
   return codes && codes.length > 0 ? codes.join(", ") : "-";
-}
+};
 
-export function AdminRolesPage() {
+export const AdminRolesPage = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const auth = useAppSelector(selectAuthState);
@@ -246,17 +245,15 @@ export function AdminRolesPage() {
 
   return (
     <AdminRolesPageDiv>
-      <AdminRolesHeaderSection>
-        <div>
-          <p>Role Management</p>
-          <h1>{"\u89d2\u8272\u7ba1\u7406"}</h1>
-        </div>
-        <AdminRolesToolbarSection>
+      <MioAdminPageHeader
+        eyebrow="Role Management"
+        title={"\u89d2\u8272\u7ba1\u7406"}
+        actions={
           <Button type="primary" onClick={() => setCreateVisible(true)}>
             {"\u65b0\u5efa"}
           </Button>
-        </AdminRolesToolbarSection>
-      </AdminRolesHeaderSection>
+        }
+      />
 
       <AdminRolesPanelSection>
         <Table
@@ -375,4 +372,4 @@ export function AdminRolesPage() {
       </Modal>
     </AdminRolesPageDiv>
   );
-}
+};

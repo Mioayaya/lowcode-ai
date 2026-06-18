@@ -35,14 +35,14 @@ export const apiClient = axios.create({
   validateStatus: () => true,
 });
 
-export async function requestJson<T>(
+export const requestJson = async <T>(
   path: string,
   options: {
     method?: RequestMethodType;
     body?: unknown;
     token?: string | null;
   } = {},
-): Promise<T> {
+): Promise<T> => {
   const response = await apiClient.request<IApiResponseType<T>>({
     url: path,
     method: (options.method ?? "GET") as Method,
@@ -64,4 +64,4 @@ export async function requestJson<T>(
   }
 
   return payload.data as T;
-}
+};

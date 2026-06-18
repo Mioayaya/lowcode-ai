@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { AuthCenterPageDiv, AuthCenterPanelSection } from "./style";
 
-export function AuthCenterPage() {
+export const AuthCenterPage = () => {
   return (
     <AuthCenterPageDiv>
       <AuthCenterPanelSection>
@@ -14,4 +14,4 @@ export function AuthCenterPage() {
       </AuthCenterPanelSection>
     </AuthCenterPageDiv>
   );
-}
+};

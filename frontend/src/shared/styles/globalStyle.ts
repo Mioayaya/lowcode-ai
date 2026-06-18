@@ -1,7 +1,7 @@
 import { css } from "@emotion/react";
 import type { ThemeTokenType } from "../../constants/theme";
 
-export function createGlobalStyle(theme: ThemeTokenType) {
+export const createGlobalStyle = (theme: ThemeTokenType) => {
   return css`
     :root {
       color-scheme: ${theme.scheme};
@@ -38,4 +38,4 @@ export function createGlobalStyle(theme: ThemeTokenType) {
       line-height: 1.25;
     }
   `;
-}
+};

@@ -5,19 +5,6 @@ export const AdminPermissionsPageDiv = styled.div({
   gap: 16,
 });
 
-export const AdminPermissionsHeaderSection = styled.section(({ theme }) => ({
-  p: {
-    margin: "0 0 6px",
-    color: theme.colors.textTertiary,
-    fontSize: 13,
-    textTransform: "uppercase",
-  },
-
-  h1: {
-    margin: 0,
-  },
-}));
-
 export const AdminPermissionsPanelSection = styled.section(({ theme }) => ({
   border: `1px solid ${theme.colors.border}`,
   borderRadius: 8,

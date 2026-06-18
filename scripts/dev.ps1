@@ -3,6 +3,41 @@ $ErrorActionPreference = "Stop";
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..");
 $Services = New-Object System.Collections.Generic.List[object];
 
+function Ensure-WindowsServiceRunning {
+  param([string] $Name)
+
+  $Service = Get-Service -Name $Name -ErrorAction SilentlyContinue;
+  if (-not $Service) {
+    Write-Host "Windows service '$Name' was not found. Skipping.";
+    return;
+  }
+
+  if ($Service.Status -eq "Running") {
+    Write-Host "Windows service '$Name' is already running.";
+    return;
+  }
+
+  Write-Host "Starting Windows service '$Name'...";
+  try {
+    Start-Process `
+      -FilePath "cmd.exe" `
+      -ArgumentList @("/c", "net start $Name") `
+      -Verb RunAs `
+      -PassThru `
+      -Wait `
+      -WindowStyle Hidden;
+
+    $Service.WaitForStatus("Running", "00:00:30");
+    Write-Host "Windows service '$Name' is running.";
+  }
+  catch {
+    Write-Host "Failed to start Windows service '$Name'.";
+    Write-Host "Try running this terminal as Administrator, or start it manually with:";
+    Write-Host "  net start $Name";
+    throw;
+  }
+}
+
 function Get-CommandSource {
   param([string[]] $Names)
 
@@ -46,6 +81,8 @@ function Receive-ServiceJob {
     Write-Host "[$($Job.Name)] $($ReceiveError.Exception.Message)";
   }
 }
+
+Ensure-WindowsServiceRunning -Name "MySQL80";
 
 $Yarn = Get-CommandSource @("yarn.cmd", "yarn");
 if ((Test-Path (Join-Path $Root "frontend/package.json")) -and $Yarn) {

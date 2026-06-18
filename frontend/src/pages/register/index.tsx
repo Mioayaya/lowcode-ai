@@ -1,7 +1,7 @@
 import { Button, Form, Input, Message } from "@arco-design/web-react";
 import type { FormProps } from "@arco-design/web-react";
 import { Link, useNavigate } from "react-router-dom";
-import { requestJson } from "../../api/http";
+import { registerApi } from "../../shared/api/auth";
 import {
   RegisterCardSection,
   RegisterFooterDiv,
@@ -18,15 +18,12 @@ type RegisterFormType = {
   password: string;
 };
 
-export function RegisterPage() {
+export const RegisterPage = () => {
   const navigate = useNavigate();
 
   const handleSubmit: FormProps<RegisterFormType>["onSubmit"] = async (values) => {
     try {
-      await requestJson("/api/auth/register", {
-        method: "POST",
-        body: values,
-      });
+      await registerApi(values);
       Message.success("注册成功");
       navigate("/login", { replace: true });
     } catch (error) {
@@ -93,4 +90,4 @@ export function RegisterPage() {
       </RegisterWrapDiv>
     </RegisterPageDiv>
   );
-}
+};

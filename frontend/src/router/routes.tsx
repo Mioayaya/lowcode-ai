@@ -18,7 +18,7 @@ import { AdminUsersPage } from "../pages/admin-users";
 import { PlaceholderPage } from "../pages/placeholder";
 import { AuthCenterPage } from "../pages/auth-center";
 
-function AuthGuard() {
+const AuthGuard = () => {
   const isReady = useAppSelector(selectIsAuthReady);
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
 
@@ -27,13 +27,13 @@ function AuthGuard() {
   }
 
   return isAuthenticated ? <Outlet /> : <Navigate to="/login" replace />;
-}
+};
 
-function AdminGuard() {
+const AdminGuard = () => {
   const hasAdminAccess = useAppSelector(selectHasAdminAccess);
 
   return hasAdminAccess ? <Outlet /> : <Navigate to="/home" replace />;
-}
+};
 
 export const router = createBrowserRouter([
   {

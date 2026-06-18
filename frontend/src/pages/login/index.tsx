@@ -21,25 +21,25 @@ type LoginFormType = {
   password: string;
 };
 
-function getRejectedCode(error: unknown) {
+const getRejectedCode = (error: unknown) => {
   if (typeof error === "object" && error !== null && "code" in error) {
     const code = (error as { code?: unknown }).code;
     return typeof code === "string" ? code : undefined;
   }
 
   return undefined;
-}
+};
 
-function getRejectedMessage(error: unknown) {
+const getRejectedMessage = (error: unknown) => {
   if (typeof error === "object" && error !== null && "message" in error) {
     const message = (error as { message?: unknown }).message;
     return typeof message === "string" ? message : undefined;
   }
 
   return undefined;
-}
+};
 
-export function LoginPage() {
+export const LoginPage = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
@@ -120,4 +120,4 @@ export function LoginPage() {
       </LoginWrapDiv>
     </LoginPageDiv>
   );
-}
+};

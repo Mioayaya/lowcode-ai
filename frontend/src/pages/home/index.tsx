@@ -28,7 +28,7 @@ const summaryCards = [
   },
 ];
 
-export function HomePage() {
+export const HomePage = () => {
   return (
     <HomeWorkspaceSection>
       <HomeHeroSection>
@@ -46,4 +46,4 @@ export function HomePage() {
       </HomeSummaryGridSection>
     </HomeWorkspaceSection>
   );
-}
+};
