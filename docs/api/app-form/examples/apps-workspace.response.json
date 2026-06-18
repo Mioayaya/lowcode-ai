@@ -1,0 +1,25 @@
+{
+  "code": "OK",
+  "message": "ok",
+  "data": {
+    "folders": [
+      {
+        "id": 1,
+        "name": "业务应用",
+        "sortOrder": 1,
+        "apps": [
+          {
+            "id": 2,
+            "folderId": 1,
+            "name": "采购管理",
+            "icon": "IconApps",
+            "isPublished": false,
+            "sortOrder": 1
+          }
+        ]
+      }
+    ],
+    "unfiledApps": []
+  },
+  "requestId": "req-001"
+}

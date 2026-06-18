@@ -7,6 +7,7 @@ import (
 
 type App struct {
 	ID          uint64     `gorm:"column:id;primaryKey;autoIncrement"`
+	FolderID    *uint64    `gorm:"column:folder_id"`
 	Name        string     `gorm:"column:name"`
 	Icon        string     `gorm:"column:icon"`
 	IsPublished bool       `gorm:"column:is_published"`
@@ -20,6 +21,21 @@ type App struct {
 
 func (App) TableName() string {
 	return "apps"
+}
+
+type AppFolder struct {
+	ID        uint64     `gorm:"column:id;primaryKey;autoIncrement"`
+	Name      string     `gorm:"column:name"`
+	SortOrder int        `gorm:"column:sort_order"`
+	CreatedBy *uint64    `gorm:"column:created_by"`
+	UpdatedBy *uint64    `gorm:"column:updated_by"`
+	CreatedAt time.Time  `gorm:"column:created_at"`
+	UpdatedAt time.Time  `gorm:"column:updated_at"`
+	DeletedAt *time.Time `gorm:"column:deleted_at"`
+}
+
+func (AppFolder) TableName() string {
+	return "app_folders"
 }
 
 type AppDirectory struct {

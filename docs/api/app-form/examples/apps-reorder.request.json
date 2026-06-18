@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "id": 2,
+      "folderId": 1
+    },
+    {
+      "id": 3,
+      "folderId": null
+    }
+  ]
+}

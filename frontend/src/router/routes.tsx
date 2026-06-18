@@ -15,6 +15,8 @@ import { AdminPermissionsPage } from "../pages/admin-permissions";
 import { AdminRolesPage } from "../pages/admin-roles";
 import { AdminSettingsPage } from "../pages/admin-settings";
 import { AdminUsersPage } from "../pages/admin-users";
+import { AppAdminPage } from "../pages/app-admin";
+import { AppRuntimePage } from "../pages/app-runtime";
 import { PlaceholderPage } from "../pages/placeholder";
 import { AuthCenterPage } from "../pages/auth-center";
 
@@ -63,6 +65,14 @@ export const router = createBrowserRouter([
             element: <PlaceholderPage title="Workflows" />,
           },
         ],
+      },
+      {
+        path: "/apps/:appId/admin",
+        element: <AppAdminPage />,
+      },
+      {
+        path: "/apps/:appId",
+        element: <AppRuntimePage />,
       },
       {
         path: "/admin",

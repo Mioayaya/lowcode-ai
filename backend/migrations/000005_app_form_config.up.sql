@@ -1,5 +1,6 @@
 CREATE TABLE IF NOT EXISTS apps (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  folder_id BIGINT UNSIGNED NULL,
   name VARCHAR(128) NOT NULL,
   icon VARCHAR(255) NOT NULL DEFAULT '',
   is_published TINYINT(1) NOT NULL DEFAULT 0,
@@ -11,8 +12,26 @@ CREATE TABLE IF NOT EXISTS apps (
   deleted_at DATETIME(3) NULL,
   PRIMARY KEY (id),
   KEY idx_apps_published_sort (is_published, sort_order),
+  KEY idx_apps_folder_sort (folder_id, sort_order),
   KEY idx_apps_deleted_at (deleted_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE IF NOT EXISTS app_folders (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(128) NOT NULL,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_by BIGINT UNSIGNED NULL,
+  updated_by BIGINT UNSIGNED NULL,
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at DATETIME(3) NULL,
+  PRIMARY KEY (id),
+  KEY idx_app_folders_sort (sort_order),
+  KEY idx_app_folders_deleted_at (deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+ALTER TABLE apps
+  ADD CONSTRAINT fk_apps_folder FOREIGN KEY (folder_id) REFERENCES app_folders (id);
 
 CREATE TABLE IF NOT EXISTS forms (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,

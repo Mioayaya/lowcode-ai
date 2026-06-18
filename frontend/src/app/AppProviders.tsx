@@ -9,8 +9,19 @@ import {
 } from "../constants/theme";
 import { store } from "../store";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
-import { selectAuthState, syncAuthThunk } from "../store/slices/authSlice";
-import { selectThemeMode } from "../store/slices/themeSlice";
+import {
+  authStorageKey,
+  loadPersistedAuthState,
+  selectAuthState,
+  setAuthFromStorage,
+  syncAuthThunk,
+} from "../store/slices/authSlice";
+import {
+  loadPersistedThemeMode,
+  selectThemeMode,
+  setThemeMode,
+  themeStorageKey,
+} from "../store/slices/themeSlice";
 import { createGlobalStyle } from "../shared/styles/globalStyle";
 
 type AppProvidersPropsType = {
@@ -52,6 +63,38 @@ const ThemeRuntimeProvider = ({ children }: AppProvidersPropsType) => {
       void dispatch(syncAuthThunk());
     }
   }, [auth.accessToken, auth.permissionsLoaded, dispatch]);
+
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== authStorageKey) {
+        return;
+      }
+
+      dispatch(setAuthFromStorage(loadPersistedAuthState()));
+    };
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [dispatch]);
+
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== themeStorageKey) {
+        return;
+      }
+
+      dispatch(setThemeMode(loadPersistedThemeMode()));
+    };
+
+    window.addEventListener("storage", handleStorage);
+
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
+  }, [dispatch]);
 
   const activeScheme = mode === "system" ? systemScheme : mode;
   const theme = useMemo(

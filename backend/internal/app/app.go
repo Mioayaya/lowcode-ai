@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 	"gorm.io/driver/mysql"
@@ -57,7 +58,12 @@ func New(cfg config.Config) (*App, error) {
 }
 
 func (a *App) Router() http.Handler {
-	if a.cfg.AppEnv == "production" {
+	switch strings.ToLower(a.cfg.GinMode) {
+	case gin.DebugMode:
+		gin.SetMode(gin.DebugMode)
+	case gin.TestMode:
+		gin.SetMode(gin.TestMode)
+	default:
 		gin.SetMode(gin.ReleaseMode)
 	}
 
@@ -66,7 +72,9 @@ func (a *App) Router() http.Handler {
 	router.Use(gin.Recovery())
 	router.Use(middleware.CORS(a.cfg.CORSAllowedOrigins))
 	router.Use(middleware.RequestID())
-	router.Use(middleware.AccessLog())
+	if a.cfg.AccessLogEnabled {
+		router.Use(middleware.AccessLog())
+	}
 
 	router.GET("/", func(ctx *gin.Context) {
 		ctx.Data(http.StatusOK, "text/html; charset=utf-8", []byte(homePageHTML))

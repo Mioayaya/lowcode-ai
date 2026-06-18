@@ -7,6 +7,7 @@
 ## 总体关系
 
 ```text
+app_folders 1 ── n apps
 apps 1 ── n app_directories
 apps 1 ── n forms
 forms 1 ── n form_fields
@@ -17,7 +18,7 @@ app_directories n ── 0..1 forms
 
 边界规则：
 
-- `apps` 和 `app_directories` 归属 `form` 模块的应用构建能力，不放入 `admin` 模块。
+- `app_folders`、`apps` 和 `app_directories` 归属 `form` 模块的应用构建能力，不放入 `admin` 模块。
 - `app_directories.form_id` 只表达前台目录入口绑定，不表达表单归属。
 - `forms.app_id` 是表单归属应用的唯一来源。
 - 删除应用前应检查并处理目录、表单和后续运行态数据；第一阶段建议使用软删除。
@@ -30,6 +31,7 @@ app_directories n ── 0..1 forms
 | 字段 | 类型 | 必填 | 默认值 | 说明 |
 | --- | --- | --- | --- | --- |
 | `id` | `BIGINT UNSIGNED` | 是 | 自增 | 应用主键。 |
+| `folder_id` | `BIGINT UNSIGNED` | 否 | `NULL` | 所属应用文件夹，空表示未归档。 |
 | `name` | `VARCHAR(128)` | 是 | 无 | 应用名称。 |
 | `icon` | `VARCHAR(255)` | 是 | `''` | 应用图标，可保存图标名、URL 或资源 key。 |
 | `is_published` | `TINYINT(1)` | 是 | `0` | 是否发布到前台入口。 |
@@ -44,7 +46,29 @@ app_directories n ── 0..1 forms
 
 - 主键：`PRIMARY KEY (id)`
 - 普通索引：`idx_apps_published_sort (is_published, sort_order)`
+- 普通索引：`idx_apps_folder_sort (folder_id, sort_order)`
 - 普通索引：`idx_apps_deleted_at (deleted_at)`
+
+## app_folders
+
+应用文件夹表，用于后台“所有应用”页面收纳应用。
+
+| 字段 | 类型 | 必填 | 默认值 | 说明 |
+| --- | --- | --- | --- | --- |
+| `id` | `BIGINT UNSIGNED` | 是 | 自增 | 文件夹主键。 |
+| `name` | `VARCHAR(128)` | 是 | 无 | 文件夹名称。 |
+| `sort_order` | `INT` | 是 | `0` | 文件夹排序。 |
+| `created_by` | `BIGINT UNSIGNED` | 否 | `NULL` | 创建人。 |
+| `updated_by` | `BIGINT UNSIGNED` | 否 | `NULL` | 更新人。 |
+| `created_at` | `DATETIME(3)` | 是 | `CURRENT_TIMESTAMP(3)` | 创建时间。 |
+| `updated_at` | `DATETIME(3)` | 是 | 自动更新 | 更新时间。 |
+| `deleted_at` | `DATETIME(3)` | 否 | `NULL` | 软删除时间。 |
+
+索引与约束：
+
+- 主键：`PRIMARY KEY (id)`
+- 普通索引：`idx_app_folders_sort (sort_order)`
+- 普通索引：`idx_app_folders_deleted_at (deleted_at)`
 
 ## app_directories
 

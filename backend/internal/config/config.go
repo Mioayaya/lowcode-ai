@@ -11,8 +11,10 @@ import (
 
 type Config struct {
 	AppEnv             string
+	GinMode            string
 	HTTPAddr           string
 	CORSAllowedOrigins []string
+	AccessLogEnabled   bool
 	Database           DatabaseConfig
 }
 
@@ -39,8 +41,10 @@ func Load(envFile string) (Config, error) {
 
 	cfg := Config{
 		AppEnv:             envString("APP_ENV", "development"),
+		GinMode:            envString("GIN_MODE", "release"),
 		HTTPAddr:           envString("HTTP_ADDR", ":8080"),
 		CORSAllowedOrigins: envStringList("CORS_ALLOWED_ORIGINS", []string{"http://localhost:5173", "http://127.0.0.1:5173"}),
+		AccessLogEnabled:   envBool("ACCESS_LOG_ENABLED", false),
 		Database: DatabaseConfig{
 			Host:            envString("DB_HOST", "localhost"),
 			Port:            envInt("DB_PORT", 3306),
@@ -117,4 +121,20 @@ func envInt(key string, fallback int) int {
 	}
 
 	return parsed
+}
+
+func envBool(key string, fallback bool) bool {
+	value := strings.ToLower(strings.TrimSpace(os.Getenv(key)))
+	if value == "" {
+		return fallback
+	}
+
+	switch value {
+	case "1", "true", "yes", "on":
+		return true
+	case "0", "false", "no", "off":
+		return false
+	default:
+		return fallback
+	}
 }

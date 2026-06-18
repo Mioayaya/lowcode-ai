@@ -25,6 +25,7 @@
 | `INVALID_REQUEST` | 400 | 请求参数、JSON 结构、key 正则或字段类型不合法。 |
 | `FORBIDDEN` | 403 | 当前用户没有应用与表单管理权限。 |
 | `APP_NOT_FOUND` | 404 | 应用不存在或已删除。 |
+| `APP_FOLDER_NOT_FOUND` | 404 | 应用文件夹不存在或已删除。 |
 | `DIRECTORY_NOT_FOUND` | 404 | 目录不存在或已删除。 |
 | `FORM_NOT_FOUND` | 404 | 表单不存在或已删除。 |
 | `FORM_KEY_EXISTS` | 409 | `formKey` 在当前应用内重复。 |
@@ -40,6 +41,12 @@
 
 响应示例：`examples/apps-list.response.json`
 
+### `GET /api/apps/workspace`
+
+获取“所有应用”页面使用的文件夹分组和未归档应用。
+
+响应示例：`examples/apps-workspace.response.json`
+
 ### `POST /api/apps`
 
 创建应用。
@@ -52,6 +59,51 @@
 - `name`：必填，最长 128。
 - `icon`：可选，最长 255。
 - `isPublished`：可选，默认 `false`。
+- `folderId`：可选，为空时应用进入未归档区域。
+
+### `PUT /api/apps/:id/info`
+
+更新应用基础信息。
+
+请求示例：
+
+```json
+{
+  "name": "采购管理"
+}
+```
+
+### `PUT /api/apps/reorder`
+
+更新应用所属文件夹和排序。
+
+请求示例：`examples/apps-reorder.request.json`
+
+规则：
+
+- `items` 中的应用 ID 不允许重复。
+- `folderId` 可为 `null`，表示移动到未归档区域。
+- 后端会按 `items` 顺序为每个区域重新计算 `sortOrder`。
+
+## App Folders
+
+### `POST /api/app-folders`
+
+创建应用文件夹。
+
+请求示例：`examples/app-folders-create.request.json`
+
+### `PUT /api/app-folders/reorder`
+
+更新应用文件夹排序。
+
+请求示例：
+
+```json
+{
+  "folderIds": [1, 2, 3]
+}
+```
 
 ### `DELETE /api/apps/:id`
 
@@ -110,6 +162,18 @@
   "formId": null
 }
 ```
+
+### `PUT /api/directories/:id/move`
+
+移动目录到根目录或其他目录下。
+
+请求示例：`examples/directories-move.request.json`
+
+规则：
+
+- `parentId` 可为 `null`，表示移动为根目录。
+- `parentId` 对应目录必须与当前目录属于同一个应用。
+- 不允许将目录移动到自己或自己的子目录下。
 
 ## Forms
 

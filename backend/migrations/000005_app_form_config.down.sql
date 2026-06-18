@@ -4,3 +4,4 @@ DROP TABLE IF EXISTS form_fields;
 DROP TABLE IF EXISTS app_directories;
 DROP TABLE IF EXISTS forms;
 DROP TABLE IF EXISTS apps;
+DROP TABLE IF EXISTS app_folders;

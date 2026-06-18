@@ -22,12 +22,18 @@ func NewHandler(service Service, authService auth.Service) Handler {
 
 func (h Handler) RegisterRoutes(router gin.IRoutes, authMiddleware gin.HandlerFunc) {
 	router.GET("/apps", authMiddleware, h.requireAppFormManage, h.listApps)
+	router.GET("/apps/workspace", authMiddleware, h.requireAppFormManage, h.getAppWorkspace)
 	router.POST("/apps", authMiddleware, h.requireAppFormManage, h.createApp)
+	router.PUT("/apps/reorder", authMiddleware, h.requireAppFormManage, h.reorderApps)
+	router.PUT("/apps/:id/info", authMiddleware, h.requireAppFormManage, h.updateApp)
 	router.DELETE("/apps/:id", authMiddleware, h.requireAppFormManage, h.deleteApp)
+	router.POST("/app-folders", authMiddleware, h.requireAppFormManage, h.createAppFolder)
+	router.PUT("/app-folders/reorder", authMiddleware, h.requireAppFormManage, h.reorderAppFolders)
 
 	router.GET("/apps/:appId/directories", authMiddleware, h.requireAppFormManage, h.listDirectories)
 	router.POST("/apps/:appId/directories", authMiddleware, h.requireAppFormManage, h.createDirectory)
 	router.PUT("/directories/:id/link-form", authMiddleware, h.requireAppFormManage, h.linkDirectoryForm)
+	router.PUT("/directories/:id/move", authMiddleware, h.requireAppFormManage, h.moveDirectory)
 
 	router.GET("/apps/:appId/forms", authMiddleware, h.requireAppFormManage, h.listForms)
 	router.POST("/apps/:appId/forms", authMiddleware, h.requireAppFormManage, h.createForm)
@@ -70,6 +76,15 @@ func (h Handler) listApps(ctx *gin.Context) {
 	response.OK(ctx, result)
 }
 
+func (h Handler) getAppWorkspace(ctx *gin.Context) {
+	result, err := h.service.GetAppWorkspace(ctx.Request.Context())
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
 func (h Handler) createApp(ctx *gin.Context) {
 	var req CreateAppRequest
 	if err := ctx.ShouldBindJSON(&req); err != nil {
@@ -88,6 +103,89 @@ func (h Handler) createApp(ctx *gin.Context) {
 		return
 	}
 	response.OK(ctx, result)
+}
+
+func (h Handler) updateApp(ctx *gin.Context) {
+	appID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req UpdateAppRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	result, err := h.service.UpdateApp(ctx.Request.Context(), appID, req, actorID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) createAppFolder(ctx *gin.Context) {
+	var req CreateAppFolderRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	result, err := h.service.CreateAppFolder(ctx.Request.Context(), req, actorID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) reorderAppFolders(ctx *gin.Context) {
+	var req ReorderAppFolderRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	if err := h.service.ReorderAppFolders(ctx.Request.Context(), req, actorID); err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, gin.H{"updated": true})
+}
+
+func (h Handler) reorderApps(ctx *gin.Context) {
+	var req ReorderAppsRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	if err := h.service.ReorderApps(ctx.Request.Context(), req, actorID); err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, gin.H{"updated": true})
 }
 
 func (h Handler) deleteApp(ctx *gin.Context) {
@@ -160,6 +258,31 @@ func (h Handler) linkDirectoryForm(ctx *gin.Context) {
 	}
 
 	result, err := h.service.LinkDirectoryForm(ctx.Request.Context(), directoryID, req, actorID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) moveDirectory(ctx *gin.Context) {
+	directoryID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req MoveDirectoryRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	result, err := h.service.MoveDirectory(ctx.Request.Context(), directoryID, req, actorID)
 	if err != nil {
 		h.writeError(ctx, err)
 		return
@@ -339,7 +462,7 @@ func (h Handler) writeError(ctx *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrForbidden):
 		response.Error(ctx, http.StatusForbidden, "FORBIDDEN", "permission denied")
-	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrInvalidKey), errors.Is(err, ErrInvalidLayoutType), errors.Is(err, ErrInvalidFieldType), errors.Is(err, ErrFieldKeyExists):
+	case errors.Is(err, ErrInvalidRequest), errors.Is(err, ErrInvalidKey), errors.Is(err, ErrInvalidLayoutType), errors.Is(err, ErrInvalidFieldType), errors.Is(err, ErrFieldKeyExists), errors.Is(err, ErrDirectoryMoveCycle):
 		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
 	case errors.Is(err, ErrFormKeyExists):
 		response.Error(ctx, http.StatusConflict, "FORM_KEY_EXISTS", "form key already exists in app")
@@ -347,6 +470,8 @@ func (h Handler) writeError(ctx *gin.Context, err error) {
 		response.Error(ctx, http.StatusConflict, "DB_KEY_EXISTS", "db key already exists")
 	case errors.Is(err, ErrAppNotFound):
 		response.Error(ctx, http.StatusNotFound, "APP_NOT_FOUND", "app not found")
+	case errors.Is(err, ErrAppFolderNotFound):
+		response.Error(ctx, http.StatusNotFound, "APP_FOLDER_NOT_FOUND", "app folder not found")
 	case errors.Is(err, ErrDirectoryNotFound):
 		response.Error(ctx, http.StatusNotFound, "DIRECTORY_NOT_FOUND", "directory not found")
 	case errors.Is(err, ErrFormNotFound):

@@ -9,29 +9,10 @@ import type { ApiError } from "../../shared/api/http";
 import type { IAuthStateType } from "../../types/auth";
 import type { RootStateType } from "..";
 
-const storageKey = "lowcode.auth";
+export const authStorageKey = "lowcode.auth";
 const adminPermissionCodes = new Set(["admin:console:view", "system:admin:all"]);
 
-const persistAuthState = (state: IAuthStateType) => {
-  if (typeof window === "undefined") {
-    return;
-  }
-
-  window.sessionStorage.setItem(
-    storageKey,
-    JSON.stringify({
-      accessToken: state.accessToken,
-      tokenType: state.tokenType,
-      expiresIn: state.expiresIn,
-      user: state.user,
-      permissions: state.permissions,
-      initialized: state.initialized,
-      permissionsLoaded: state.permissionsLoaded,
-    }),
-  );
-};
-
-const loadAuthState = (): Pick<
+export type PersistedAuthStateType = Pick<
   IAuthStateType,
   | "accessToken"
   | "tokenType"
@@ -40,8 +21,27 @@ const loadAuthState = (): Pick<
   | "permissions"
   | "initialized"
   | "permissionsLoaded"
-> => {
+>;
+
+const getStorage = () => {
   if (typeof window === "undefined") {
+    return null;
+  }
+
+  return window.localStorage;
+};
+
+const getLegacySessionStorage = () => {
+  if (typeof window === "undefined") {
+    return null;
+  }
+
+  return window.sessionStorage;
+};
+
+export const loadPersistedAuthState = (): PersistedAuthStateType => {
+  const storage = getStorage();
+  if (!storage) {
     return {
       accessToken: null,
       tokenType: null,
@@ -53,7 +53,13 @@ const loadAuthState = (): Pick<
     };
   }
 
-  const raw = window.sessionStorage.getItem(storageKey);
+  const legacyStorage = getLegacySessionStorage();
+  const legacyRaw = legacyStorage?.getItem(authStorageKey) ?? null;
+  const raw = storage.getItem(authStorageKey) ?? legacyRaw;
+
+  if (!storage.getItem(authStorageKey) && legacyRaw) {
+    storage.setItem(authStorageKey, legacyRaw);
+  }
 
   if (!raw) {
     return {
@@ -83,7 +89,7 @@ const loadAuthState = (): Pick<
           : !parsed.accessToken,
     };
   } catch {
-    window.sessionStorage.removeItem(storageKey);
+    storage.removeItem(authStorageKey);
     return {
       accessToken: null,
       tokenType: null,
@@ -96,7 +102,27 @@ const loadAuthState = (): Pick<
   }
 };
 
-const initialState: IAuthStateType = loadAuthState();
+const persistAuthState = (state: IAuthStateType) => {
+  const storage = getStorage();
+  if (!storage) {
+    return;
+  }
+
+  storage.setItem(
+    authStorageKey,
+    JSON.stringify({
+      accessToken: state.accessToken,
+      tokenType: state.tokenType,
+      expiresIn: state.expiresIn,
+      user: state.user,
+      permissions: state.permissions,
+      initialized: state.initialized,
+      permissionsLoaded: state.permissionsLoaded,
+    } satisfies PersistedAuthStateType),
+  );
+};
+
+const initialState: IAuthStateType = loadPersistedAuthState();
 
 type LoginRejectedValueType = {
   code: string;
@@ -177,7 +203,8 @@ const authSlice = createSlice({
       state.permissions = [];
       state.initialized = true;
       state.permissionsLoaded = true;
-      window.sessionStorage.removeItem(storageKey);
+      const storage = getStorage();
+      storage?.removeItem(authStorageKey);
     },
   },
   extraReducers: (builder) => {
@@ -208,7 +235,8 @@ const authSlice = createSlice({
       state.permissions = [];
       state.initialized = true;
       state.permissionsLoaded = true;
-      window.sessionStorage.removeItem(storageKey);
+      const storage = getStorage();
+      storage?.removeItem(authStorageKey);
     });
   },
 });

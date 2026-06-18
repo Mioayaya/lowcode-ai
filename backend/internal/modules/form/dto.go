@@ -3,17 +3,52 @@ package form
 import "encoding/json"
 
 type AppItem struct {
-	ID          uint64 `json:"id"`
-	Name        string `json:"name"`
-	Icon        string `json:"icon"`
-	IsPublished bool   `json:"isPublished"`
-	SortOrder   int    `json:"sortOrder"`
+	ID          uint64  `json:"id"`
+	FolderID    *uint64 `json:"folderId,omitempty"`
+	Name        string  `json:"name"`
+	Icon        string  `json:"icon"`
+	IsPublished bool    `json:"isPublished"`
+	SortOrder   int     `json:"sortOrder"`
 }
 
 type CreateAppRequest struct {
-	Name        string `json:"name" binding:"required,max=128"`
-	Icon        string `json:"icon" binding:"omitempty,max=255"`
-	IsPublished bool   `json:"isPublished"`
+	Name        string  `json:"name" binding:"required,max=128"`
+	Icon        string  `json:"icon" binding:"omitempty,max=255"`
+	IsPublished bool    `json:"isPublished"`
+	FolderID    *uint64 `json:"folderId"`
+}
+
+type UpdateAppRequest struct {
+	Name string `json:"name" binding:"required,max=128"`
+}
+
+type AppFolderItem struct {
+	ID        uint64    `json:"id"`
+	Name      string    `json:"name"`
+	SortOrder int       `json:"sortOrder"`
+	Apps      []AppItem `json:"apps"`
+}
+
+type AppWorkspaceItem struct {
+	Folders     []AppFolderItem `json:"folders"`
+	UnfiledApps []AppItem       `json:"unfiledApps"`
+}
+
+type CreateAppFolderRequest struct {
+	Name string `json:"name" binding:"required,max=128"`
+}
+
+type ReorderAppFolderRequest struct {
+	FolderIDs []uint64 `json:"folderIds" binding:"required"`
+}
+
+type AppOrderItem struct {
+	ID       uint64  `json:"id" binding:"required"`
+	FolderID *uint64 `json:"folderId"`
+}
+
+type ReorderAppsRequest struct {
+	Items []AppOrderItem `json:"items" binding:"required"`
 }
 
 type DirectoryItem struct {
@@ -34,6 +69,10 @@ type CreateDirectoryRequest struct {
 
 type LinkDirectoryFormRequest struct {
 	FormID *uint64 `json:"formId"`
+}
+
+type MoveDirectoryRequest struct {
+	ParentID *uint64 `json:"parentId"`
 }
 
 type FormItem struct {

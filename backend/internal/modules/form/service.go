@@ -26,7 +26,7 @@ func (s Service) ListApps(ctx context.Context) ([]AppItem, error) {
 	var apps []App
 	if err := s.db.WithContext(ctx).
 		Where("deleted_at IS NULL").
-		Order("sort_order ASC, id DESC").
+		Order("folder_id IS NOT NULL ASC, folder_id ASC, sort_order ASC, id DESC").
 		Find(&apps).Error; err != nil {
 		return nil, err
 	}
@@ -38,13 +38,71 @@ func (s Service) ListApps(ctx context.Context) ([]AppItem, error) {
 	return items, nil
 }
 
+func (s Service) GetAppWorkspace(ctx context.Context) (AppWorkspaceItem, error) {
+	var folders []AppFolder
+	if err := s.db.WithContext(ctx).
+		Where("deleted_at IS NULL").
+		Order("sort_order ASC, id ASC").
+		Find(&folders).Error; err != nil {
+		return AppWorkspaceItem{}, err
+	}
+
+	var apps []App
+	if err := s.db.WithContext(ctx).
+		Where("deleted_at IS NULL").
+		Order("folder_id IS NOT NULL ASC, folder_id ASC, sort_order ASC, id DESC").
+		Find(&apps).Error; err != nil {
+		return AppWorkspaceItem{}, err
+	}
+
+	folderItems := make([]AppFolderItem, 0, len(folders))
+	folderItemsByID := make(map[uint64]*AppFolderItem, len(folders))
+	for _, folder := range folders {
+		item := AppFolderItem{
+			ID:        folder.ID,
+			Name:      folder.Name,
+			SortOrder: folder.SortOrder,
+			Apps:      []AppItem{},
+		}
+		folderItems = append(folderItems, item)
+		folderItemsByID[folder.ID] = &folderItems[len(folderItems)-1]
+	}
+
+	unfiledApps := make([]AppItem, 0)
+	for _, app := range apps {
+		item := toAppItem(app)
+		if app.FolderID == nil {
+			unfiledApps = append(unfiledApps, item)
+			continue
+		}
+
+		folder, ok := folderItemsByID[*app.FolderID]
+		if !ok {
+			unfiledApps = append(unfiledApps, item)
+			continue
+		}
+		folder.Apps = append(folder.Apps, item)
+	}
+
+	return AppWorkspaceItem{
+		Folders:     folderItems,
+		UnfiledApps: unfiledApps,
+	}, nil
+}
+
 func (s Service) CreateApp(ctx context.Context, req CreateAppRequest, actorID uint64) (AppItem, error) {
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
 		return AppItem{}, ErrInvalidRequest
 	}
+	if req.FolderID != nil {
+		if _, err := s.findFolderByID(ctx, *req.FolderID); err != nil {
+			return AppItem{}, err
+		}
+	}
 
 	app := App{
+		FolderID:    req.FolderID,
 		Name:        name,
 		Icon:        strings.TrimSpace(req.Icon),
 		IsPublished: req.IsPublished,
@@ -56,6 +114,161 @@ func (s Service) CreateApp(ctx context.Context, req CreateAppRequest, actorID ui
 	}
 
 	return toAppItem(app), nil
+}
+
+func (s Service) UpdateApp(ctx context.Context, appID uint64, req UpdateAppRequest, actorID uint64) (AppItem, error) {
+	app, err := s.findAppByID(ctx, appID)
+	if err != nil {
+		return AppItem{}, err
+	}
+
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		return AppItem{}, ErrInvalidRequest
+	}
+
+	app.Name = name
+	app.UpdatedBy = &actorID
+	if err := s.db.WithContext(ctx).Save(&app).Error; err != nil {
+		return AppItem{}, err
+	}
+
+	return toAppItem(app), nil
+}
+
+func (s Service) CreateAppFolder(ctx context.Context, req CreateAppFolderRequest, actorID uint64) (AppFolderItem, error) {
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		return AppFolderItem{}, ErrInvalidRequest
+	}
+
+	var maxSortOrder int
+	if err := s.db.WithContext(ctx).Model(&AppFolder{}).
+		Where("deleted_at IS NULL").
+		Select("COALESCE(MAX(sort_order), 0)").
+		Scan(&maxSortOrder).Error; err != nil {
+		return AppFolderItem{}, err
+	}
+
+	folder := AppFolder{
+		Name:      name,
+		SortOrder: maxSortOrder + 1,
+		CreatedBy: &actorID,
+		UpdatedBy: &actorID,
+	}
+	if err := s.db.WithContext(ctx).Create(&folder).Error; err != nil {
+		return AppFolderItem{}, err
+	}
+
+	return AppFolderItem{
+		ID:        folder.ID,
+		Name:      folder.Name,
+		SortOrder: folder.SortOrder,
+		Apps:      []AppItem{},
+	}, nil
+}
+
+func (s Service) ReorderAppFolders(ctx context.Context, req ReorderAppFolderRequest, actorID uint64) error {
+	folderIDs := uniqueUint64(req.FolderIDs)
+	if len(folderIDs) != len(req.FolderIDs) {
+		return ErrInvalidRequest
+	}
+
+	var count int64
+	if len(folderIDs) > 0 {
+		if err := s.db.WithContext(ctx).Model(&AppFolder{}).
+			Where("deleted_at IS NULL AND id IN ?", folderIDs).
+			Count(&count).Error; err != nil {
+			return err
+		}
+		if int(count) != len(folderIDs) {
+			return ErrAppFolderNotFound
+		}
+	}
+
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for index, folderID := range folderIDs {
+			if err := tx.Model(&AppFolder{}).
+				Where("id = ?", folderID).
+				Updates(map[string]any{
+					"sort_order": index + 1,
+					"updated_by": actorID,
+				}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (s Service) ReorderApps(ctx context.Context, req ReorderAppsRequest, actorID uint64) error {
+	if len(req.Items) == 0 {
+		return ErrInvalidRequest
+	}
+
+	appIDs := make([]uint64, 0, len(req.Items))
+	folderIDs := make([]uint64, 0)
+	for _, item := range req.Items {
+		if item.ID == 0 {
+			return ErrInvalidRequest
+		}
+		appIDs = append(appIDs, item.ID)
+		if item.FolderID != nil {
+			folderIDs = append(folderIDs, *item.FolderID)
+		}
+	}
+	if len(uniqueUint64(appIDs)) != len(appIDs) {
+		return ErrInvalidRequest
+	}
+
+	var appCount int64
+	if err := s.db.WithContext(ctx).Model(&App{}).
+		Where("deleted_at IS NULL AND id IN ?", appIDs).
+		Count(&appCount).Error; err != nil {
+		return err
+	}
+	if int(appCount) != len(appIDs) {
+		return ErrAppNotFound
+	}
+
+	uniqueFolderIDs := uniqueUint64(folderIDs)
+	if len(uniqueFolderIDs) > 0 {
+		var folderCount int64
+		if err := s.db.WithContext(ctx).Model(&AppFolder{}).
+			Where("deleted_at IS NULL AND id IN ?", uniqueFolderIDs).
+			Count(&folderCount).Error; err != nil {
+			return err
+		}
+		if int(folderCount) != len(uniqueFolderIDs) {
+			return ErrAppFolderNotFound
+		}
+	}
+
+	sortOrderByFolder := make(map[uint64]int)
+	unfiledSortOrder := 0
+	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, item := range req.Items {
+			sortOrder := 0
+			if item.FolderID == nil {
+				unfiledSortOrder++
+				sortOrder = unfiledSortOrder
+			} else {
+				sortOrderByFolder[*item.FolderID]++
+				sortOrder = sortOrderByFolder[*item.FolderID]
+			}
+
+			if err := tx.Model(&App{}).
+				Where("id = ?", item.ID).
+				Updates(map[string]any{
+					"folder_id":  item.FolderID,
+					"sort_order": sortOrder,
+					"updated_by": actorID,
+				}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s Service) DeleteApp(ctx context.Context, appID uint64) error {
@@ -86,6 +299,17 @@ func (s Service) DeleteApp(ctx context.Context, appID uint64) error {
 	return s.db.WithContext(ctx).Model(&App{}).
 		Where("id = ?", appID).
 		Update("deleted_at", now).Error
+}
+
+func (s Service) findFolderByID(ctx context.Context, folderID uint64) (AppFolder, error) {
+	var folder AppFolder
+	err := s.db.WithContext(ctx).
+		Where("deleted_at IS NULL AND id = ?", folderID).
+		First(&folder).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return AppFolder{}, ErrAppFolderNotFound
+	}
+	return folder, err
 }
 
 func (s Service) ListDirectories(ctx context.Context, appID uint64) ([]DirectoryItem, error) {
@@ -166,6 +390,43 @@ func (s Service) LinkDirectoryForm(ctx context.Context, directoryID uint64, req 
 	}
 
 	directory.FormID = req.FormID
+	directory.UpdatedBy = &actorID
+	if err := s.db.WithContext(ctx).Save(&directory).Error; err != nil {
+		return DirectoryItem{}, err
+	}
+
+	return toDirectoryItem(directory), nil
+}
+
+func (s Service) MoveDirectory(ctx context.Context, directoryID uint64, req MoveDirectoryRequest, actorID uint64) (DirectoryItem, error) {
+	directory, err := s.findDirectoryByID(ctx, directoryID)
+	if err != nil {
+		return DirectoryItem{}, err
+	}
+
+	if req.ParentID != nil {
+		if *req.ParentID == directory.ID {
+			return DirectoryItem{}, ErrDirectoryMoveCycle
+		}
+
+		parent, err := s.findDirectoryByID(ctx, *req.ParentID)
+		if err != nil {
+			return DirectoryItem{}, err
+		}
+		if parent.AppID != directory.AppID {
+			return DirectoryItem{}, ErrCrossAppBinding
+		}
+
+		isDescendant, err := s.isDirectoryDescendant(ctx, parent.ID, directory.ID)
+		if err != nil {
+			return DirectoryItem{}, err
+		}
+		if isDescendant {
+			return DirectoryItem{}, ErrDirectoryMoveCycle
+		}
+	}
+
+	directory.ParentID = req.ParentID
 	directory.UpdatedBy = &actorID
 	if err := s.db.WithContext(ctx).Save(&directory).Error; err != nil {
 		return DirectoryItem{}, err
@@ -465,6 +726,32 @@ func (s Service) findDirectoryByID(ctx context.Context, directoryID uint64) (App
 	return directory, err
 }
 
+func (s Service) isDirectoryDescendant(ctx context.Context, directoryID uint64, ancestorID uint64) (bool, error) {
+	currentID := directoryID
+	visited := make(map[uint64]bool)
+
+	for currentID != 0 {
+		if currentID == ancestorID {
+			return true, nil
+		}
+		if visited[currentID] {
+			return true, nil
+		}
+		visited[currentID] = true
+
+		current, err := s.findDirectoryByID(ctx, currentID)
+		if err != nil {
+			return false, err
+		}
+		if current.ParentID == nil {
+			return false, nil
+		}
+		currentID = *current.ParentID
+	}
+
+	return false, nil
+}
+
 func (s Service) findFormByID(ctx context.Context, formID uint64) (Form, error) {
 	var form Form
 	err := s.db.WithContext(ctx).
@@ -595,6 +882,7 @@ func buildDirectoryTree(directories []AppDirectory) []DirectoryItem {
 func toAppItem(app App) AppItem {
 	return AppItem{
 		ID:          app.ID,
+		FolderID:    app.FolderID,
 		Name:        app.Name,
 		Icon:        app.Icon,
 		IsPublished: app.IsPublished,
@@ -654,4 +942,17 @@ func toViewItem(view FormView) FormViewItem {
 		Config:    view.ConfigJSON,
 		IsDefault: view.IsDefault,
 	}
+}
+
+func uniqueUint64(values []uint64) []uint64 {
+	seen := make(map[uint64]struct{}, len(values))
+	result := make([]uint64, 0, len(values))
+	for _, value := range values {
+		if _, exists := seen[value]; exists {
+			continue
+		}
+		seen[value] = struct{}{}
+		result = append(result, value)
+	}
+	return result
 }

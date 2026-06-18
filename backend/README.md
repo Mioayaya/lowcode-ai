@@ -36,3 +36,11 @@ with Gin, GORM, and MySQL 8.0.
 
 - `GET /api/health/live`: process is running.
 - `GET /api/health/ready`: process can reach MySQL.
+
+## Logging
+
+HTTP access logs are disabled by default to keep local consoles readable. Set
+`ACCESS_LOG_ENABLED=true` in `backend/.env` when you need per-request logs.
+
+Gin route registration output is also disabled by default with `GIN_MODE=release`.
+Set `GIN_MODE=debug` only when you need to inspect the registered routes.
