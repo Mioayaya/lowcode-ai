@@ -21,4 +21,5 @@ const (
 )
 
 const defaultLayoutSchema = `{"version":1,"widgets":[]}`
+const defaultLayoutName = "默认布局"
 const defaultViewConfig = `{"version":1,"columns":[],"searchFields":[],"sort":[]}`

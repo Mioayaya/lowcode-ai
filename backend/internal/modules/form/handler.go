@@ -56,8 +56,11 @@ func (h Handler) RegisterRoutes(router gin.IRoutes, authMiddleware gin.HandlerFu
 	router.PUT("/fields/:id", authMiddleware, h.requireAppFormManage, h.updateField)
 	router.PUT("/forms/:id/fields", authMiddleware, h.requireAppFormManage, h.replaceFields)
 
+	router.GET("/forms/:id/layouts", authMiddleware, h.requireAppFormManage, h.listLayouts)
 	router.GET("/forms/:id/layouts/:layoutType", authMiddleware, h.requireAppFormManage, h.getLayout)
 	router.PUT("/forms/:id/layouts/:layoutType", authMiddleware, h.requireAppFormManage, h.upsertLayout)
+	router.PUT("/layouts/:id/initialize", authMiddleware, h.requireAppFormManage, h.initializeLayout)
+	router.PUT("/layouts/:id/roles/:layoutType", authMiddleware, h.requireAppFormManage, h.setLayoutRole)
 
 	router.GET("/forms/:id/views", authMiddleware, h.requireAppFormManage, h.getView)
 	router.PUT("/forms/:id/views", authMiddleware, h.requireAppFormManage, h.upsertView)
@@ -683,6 +686,20 @@ func (h Handler) getLayout(ctx *gin.Context) {
 	response.OK(ctx, result)
 }
 
+func (h Handler) listLayouts(ctx *gin.Context) {
+	formID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	result, err := h.service.ListLayouts(ctx.Request.Context(), formID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
 func (h Handler) upsertLayout(ctx *gin.Context) {
 	formID, ok := parseIDParam(ctx, "id")
 	if !ok {
@@ -696,6 +713,34 @@ func (h Handler) upsertLayout(ctx *gin.Context) {
 	}
 
 	result, err := h.service.UpsertLayout(ctx.Request.Context(), formID, ctx.Param("layoutType"), req)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) initializeLayout(ctx *gin.Context) {
+	layoutID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	result, err := h.service.InitializeLayout(ctx.Request.Context(), layoutID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) setLayoutRole(ctx *gin.Context) {
+	layoutID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	result, err := h.service.SetLayoutRole(ctx.Request.Context(), layoutID, ctx.Param("layoutType"))
 	if err != nil {
 		h.writeError(ctx, err)
 		return
@@ -757,6 +802,8 @@ func (h Handler) writeError(ctx *gin.Context, err error) {
 		response.Error(ctx, http.StatusNotFound, "DIRECTORY_NOT_FOUND", "directory not found")
 	case errors.Is(err, ErrFormNotFound):
 		response.Error(ctx, http.StatusNotFound, "FORM_NOT_FOUND", "form not found")
+	case errors.Is(err, ErrLayoutNotFound):
+		response.Error(ctx, http.StatusNotFound, "LAYOUT_NOT_FOUND", "layout not found")
 	case errors.Is(err, ErrFieldNotFound):
 		response.Error(ctx, http.StatusNotFound, "FIELD_NOT_FOUND", "field not found")
 	case errors.Is(err, ErrDIYTableNotFound):

@@ -197,12 +197,18 @@ func (OptionItem) TableName() string {
 }
 
 type FormLayout struct {
-	ID         uint64          `gorm:"column:id;primaryKey;autoIncrement"`
-	FormID     uint64          `gorm:"column:form_id"`
-	LayoutType string          `gorm:"column:layout_type"`
-	SchemaJSON json.RawMessage `gorm:"column:schema_json;serializer:json"`
-	CreatedAt  time.Time       `gorm:"column:created_at"`
-	UpdatedAt  time.Time       `gorm:"column:updated_at"`
+	ID            uint64          `gorm:"column:id;primaryKey;autoIncrement"`
+	FormID        uint64          `gorm:"column:form_id"`
+	Name          string          `gorm:"column:name"`
+	SchemaJSON    json.RawMessage `gorm:"column:schema_json;serializer:json"`
+	IsDefault     bool            `gorm:"column:is_default"`
+	IsView        bool            `gorm:"column:is_view"`
+	IsCreate      bool            `gorm:"column:is_create"`
+	IsEdit        bool            `gorm:"column:is_edit"`
+	IsInitialized bool            `gorm:"column:is_initialized"`
+	CreatedAt     time.Time       `gorm:"column:created_at"`
+	UpdatedAt     time.Time       `gorm:"column:updated_at"`
+	DeletedAt     *time.Time      `gorm:"column:deleted_at"`
 }
 
 func (FormLayout) TableName() string {

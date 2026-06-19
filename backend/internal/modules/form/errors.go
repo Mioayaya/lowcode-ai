@@ -10,6 +10,7 @@ var (
 	ErrFormGroupNotFound    = errors.New("form group not found")
 	ErrDirectoryNotFound    = errors.New("directory not found")
 	ErrFormNotFound         = errors.New("form not found")
+	ErrLayoutNotFound       = errors.New("layout not found")
 	ErrFieldNotFound        = errors.New("field not found")
 	ErrDIYTableNotFound     = errors.New("diy table not found")
 	ErrFormKeyExists        = errors.New("form key already exists in app")

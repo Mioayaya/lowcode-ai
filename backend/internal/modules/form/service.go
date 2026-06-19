@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
 
@@ -630,8 +631,9 @@ func (s Service) CreateForm(ctx context.Context, appID uint64, req CreateFormReq
 
 		layout := FormLayout{
 			FormID:     form.ID,
-			LayoutType: LayoutTypeDefault,
+			Name:       defaultLayoutName,
 			SchemaJSON: json.RawMessage(defaultLayoutSchema),
+			IsDefault:  true,
 		}
 		if err := tx.Create(&layout).Error; err != nil {
 			return err
@@ -1126,24 +1128,56 @@ func (s Service) GetLayout(ctx context.Context, formID uint64, layoutType string
 	}
 
 	var layout FormLayout
-	err := s.db.WithContext(ctx).
-		Where("form_id = ? AND layout_type = ?", formID, layoutType).
+	query := s.db.WithContext(ctx).Where("deleted_at IS NULL AND form_id = ?", formID)
+	query = applyLayoutRoleFilter(query, layoutType)
+	err := query.
+		Order("id ASC").
 		First(&layout).Error
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		if layoutType != LayoutTypeDefault {
-			return FormLayoutItem{
-				FormID:     formID,
-				LayoutType: layoutType,
-				Schema:     json.RawMessage(defaultLayoutSchema),
-			}, nil
+		if layoutType == LayoutTypeDefault {
+			return FormLayoutItem{}, ErrInvalidRequest
 		}
-		return FormLayoutItem{}, ErrInvalidRequest
+		defaultLayout, defaultErr := s.getDefaultLayout(ctx, formID)
+		if defaultErr == nil {
+			return toLayoutItem(defaultLayout, layoutType), nil
+		}
+		if !errors.Is(defaultErr, gorm.ErrRecordNotFound) {
+			return FormLayoutItem{}, defaultErr
+		}
+		return FormLayoutItem{
+			FormID:     formID,
+			LayoutType: layoutType,
+			Name:       layoutDisplayName(layoutType),
+			Schema:     json.RawMessage(defaultLayoutSchema),
+		}, nil
 	}
 	if err != nil {
 		return FormLayoutItem{}, err
 	}
 
-	return toLayoutItem(layout), nil
+	return toLayoutItem(layout, layoutType), nil
+}
+
+func (s Service) ListLayouts(ctx context.Context, formID uint64) ([]FormLayoutItem, error) {
+	if _, err := s.findFormByID(ctx, formID); err != nil {
+		return nil, err
+	}
+
+	var layouts []FormLayout
+	if err := s.db.WithContext(ctx).
+		Where("deleted_at IS NULL AND form_id = ?", formID).
+		Order("id ASC").
+		Find(&layouts).Error; err != nil {
+		return nil, err
+	}
+
+	sortLayoutsForList(layouts)
+
+	items := make([]FormLayoutItem, 0, len(layouts))
+	for _, layout := range layouts {
+		items = append(items, toLayoutItem(layout, primaryLayoutType(layout)))
+	}
+	return items, nil
 }
 
 func (s Service) UpsertLayout(ctx context.Context, formID uint64, layoutType string, req UpsertFormLayoutRequest) (FormLayoutItem, error) {
@@ -1157,19 +1191,100 @@ func (s Service) UpsertLayout(ctx context.Context, formID uint64, layoutType str
 		return FormLayoutItem{}, ErrInvalidRequest
 	}
 
-	layout := FormLayout{
-		FormID:     formID,
-		LayoutType: layoutType,
-		SchemaJSON: req.Schema,
-	}
-	if err := s.db.WithContext(ctx).
-		Where("form_id = ? AND layout_type = ?", formID, layoutType).
-		Assign(FormLayout{SchemaJSON: req.Schema}).
-		FirstOrCreate(&layout).Error; err != nil {
+	var layout FormLayout
+	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		query := tx.Where("deleted_at IS NULL AND form_id = ?", formID)
+		query = applyLayoutRoleFilter(query, layoutType)
+		err := query.Order("id ASC").First(&layout).Error
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			layout = FormLayout{
+				FormID:     formID,
+				Name:       layoutDisplayName(layoutType),
+				SchemaJSON: req.Schema,
+			}
+			setLayoutRole(&layout, layoutType, true)
+			if err := tx.Create(&layout).Error; err != nil {
+				return err
+			}
+		} else if err != nil {
+			return err
+		} else {
+			layout.SchemaJSON = req.Schema
+			setLayoutRole(&layout, layoutType, true)
+			if err := tx.Save(&layout).Error; err != nil {
+				return err
+			}
+		}
+
+		return normalizeLayoutRoles(tx, formID)
+	}); err != nil {
 		return FormLayoutItem{}, err
 	}
 
-	return toLayoutItem(layout), nil
+	if err := s.db.WithContext(ctx).Where("id = ?", layout.ID).First(&layout).Error; err != nil {
+		return FormLayoutItem{}, err
+	}
+	return toLayoutItem(layout, layoutType), nil
+}
+
+func (s Service) InitializeLayout(ctx context.Context, layoutID uint64) (FormLayoutItem, error) {
+	layout, err := s.findLayoutByID(ctx, layoutID)
+	if err != nil {
+		return FormLayoutItem{}, err
+	}
+
+	layout.IsInitialized = true
+	if !isJSONObject(layout.SchemaJSON) {
+		layout.SchemaJSON = json.RawMessage(defaultLayoutSchema)
+	}
+	if err := s.db.WithContext(ctx).Save(&layout).Error; err != nil {
+		return FormLayoutItem{}, err
+	}
+
+	return toLayoutItem(layout, primaryLayoutType(layout)), nil
+}
+
+func (s Service) SetLayoutRole(ctx context.Context, layoutID uint64, layoutType string) (FormLayoutItem, error) {
+	if !isValidLayoutType(layoutType) {
+		return FormLayoutItem{}, ErrInvalidLayoutType
+	}
+
+	layout, err := s.findLayoutByID(ctx, layoutID)
+	if err != nil {
+		return FormLayoutItem{}, err
+	}
+
+	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var layouts []FormLayout
+		if err := tx.
+			Where("deleted_at IS NULL AND form_id = ?", layout.FormID).
+			Order("id ASC").
+			Find(&layouts).Error; err != nil {
+			return err
+		}
+
+		layouts = assignLayoutRoleState(layouts, layoutID, layoutType)
+		for _, item := range layouts {
+			if err := tx.Model(&FormLayout{}).
+				Where("id = ?", item.ID).
+				Updates(map[string]any{
+					"is_default": item.IsDefault,
+					"is_view":    item.IsView,
+					"is_create":  item.IsCreate,
+					"is_edit":    item.IsEdit,
+				}).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return FormLayoutItem{}, err
+	}
+
+	if err := s.db.WithContext(ctx).Where("id = ?", layoutID).First(&layout).Error; err != nil {
+		return FormLayoutItem{}, err
+	}
+	return toLayoutItem(layout, layoutType), nil
 }
 
 func (s Service) GetView(ctx context.Context, formID uint64) (FormViewItem, error) {
@@ -1338,6 +1453,52 @@ func (s Service) findFormByID(ctx context.Context, formID uint64) (Form, error) 
 	return form, err
 }
 
+func (s Service) findLayoutByID(ctx context.Context, layoutID uint64) (FormLayout, error) {
+	var layout FormLayout
+	err := s.db.WithContext(ctx).
+		Where("deleted_at IS NULL AND id = ?", layoutID).
+		First(&layout).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return FormLayout{}, ErrLayoutNotFound
+	}
+	return layout, err
+}
+
+func (s Service) getDefaultLayout(ctx context.Context, formID uint64) (FormLayout, error) {
+	var layout FormLayout
+	err := s.db.WithContext(ctx).
+		Where("deleted_at IS NULL AND form_id = ? AND is_default = ?", formID, true).
+		Order("id ASC").
+		First(&layout).Error
+	return layout, err
+}
+
+func normalizeLayoutRoles(tx *gorm.DB, formID uint64) error {
+	var layouts []FormLayout
+	if err := tx.
+		Where("deleted_at IS NULL AND form_id = ?", formID).
+		Order("id ASC").
+		Find(&layouts).Error; err != nil {
+		return err
+	}
+
+	normalizedLayouts := normalizeLayoutRoleState(layouts)
+	for _, layout := range normalizedLayouts {
+		if err := tx.Model(&FormLayout{}).
+			Where("id = ?", layout.ID).
+			Updates(map[string]any{
+				"is_default": layout.IsDefault,
+				"is_view":    layout.IsView,
+				"is_create":  layout.IsCreate,
+				"is_edit":    layout.IsEdit,
+			}).Error; err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func isValidKey(value string) bool {
 	return keyPattern.MatchString(value)
 }
@@ -1348,6 +1509,155 @@ func isValidLayoutType(layoutType string) bool {
 		return true
 	default:
 		return false
+	}
+}
+
+func applyLayoutRoleFilter(query *gorm.DB, layoutType string) *gorm.DB {
+	switch layoutType {
+	case LayoutTypeDefault:
+		return query.Where("is_default = ?", true)
+	case LayoutTypeView:
+		return query.Where("is_view = ?", true)
+	case LayoutTypeNew:
+		return query.Where("is_create = ?", true)
+	case LayoutTypeEdit:
+		return query.Where("is_edit = ?", true)
+	default:
+		return query
+	}
+}
+
+func setLayoutRole(layout *FormLayout, layoutType string, value bool) {
+	switch layoutType {
+	case LayoutTypeDefault:
+		layout.IsDefault = value
+	case LayoutTypeView:
+		layout.IsView = value
+	case LayoutTypeNew:
+		layout.IsCreate = value
+	case LayoutTypeEdit:
+		layout.IsEdit = value
+	}
+}
+
+func layoutDisplayName(layoutType string) string {
+	switch layoutType {
+	case LayoutTypeView:
+		return "查看布局"
+	case LayoutTypeNew:
+		return "新建布局"
+	case LayoutTypeEdit:
+		return "编辑布局"
+	default:
+		return defaultLayoutName
+	}
+}
+
+func normalizeLayoutRoleState(layouts []FormLayout) []FormLayout {
+	viewAssigned := false
+	createAssigned := false
+	editAssigned := false
+	defaultAssigned := false
+
+	for index := range layouts {
+		if layouts[index].IsView {
+			if viewAssigned {
+				layouts[index].IsView = false
+			}
+			viewAssigned = true
+		}
+		if layouts[index].IsCreate {
+			if createAssigned {
+				layouts[index].IsCreate = false
+			}
+			createAssigned = true
+		}
+		if layouts[index].IsEdit {
+			if editAssigned {
+				layouts[index].IsEdit = false
+			}
+			editAssigned = true
+		}
+	}
+
+	allExplicitRolesExist := viewAssigned && createAssigned && editAssigned
+	for index := range layouts {
+		if allExplicitRolesExist {
+			layouts[index].IsDefault = false
+			continue
+		}
+		if layouts[index].IsDefault {
+			if defaultAssigned {
+				layouts[index].IsDefault = false
+			}
+			defaultAssigned = true
+		}
+	}
+
+	return layouts
+}
+
+func assignLayoutRoleState(layouts []FormLayout, layoutID uint64, layoutType string) []FormLayout {
+	for index := range layouts {
+		isTarget := layouts[index].ID == layoutID
+		switch layoutType {
+		case LayoutTypeDefault:
+			layouts[index].IsDefault = isTarget
+		case LayoutTypeView:
+			layouts[index].IsView = isTarget
+		case LayoutTypeNew:
+			layouts[index].IsCreate = isTarget
+		case LayoutTypeEdit:
+			layouts[index].IsEdit = isTarget
+		}
+	}
+
+	return normalizeLayoutRoleState(layouts)
+}
+
+func sortLayoutsForList(layouts []FormLayout) {
+	sort.SliceStable(layouts, func(i, j int) bool {
+		leftPriority := layoutListPriority(layouts[i])
+		rightPriority := layoutListPriority(layouts[j])
+		if leftPriority != rightPriority {
+			return leftPriority < rightPriority
+		}
+		if leftPriority == ordinaryLayoutPriority && !layouts[i].UpdatedAt.Equal(layouts[j].UpdatedAt) {
+			return layouts[i].UpdatedAt.After(layouts[j].UpdatedAt)
+		}
+		return layouts[i].ID < layouts[j].ID
+	})
+}
+
+const ordinaryLayoutPriority = 4
+
+func layoutListPriority(layout FormLayout) int {
+	switch {
+	case layout.IsDefault:
+		return 0
+	case layout.IsView:
+		return 1
+	case layout.IsCreate:
+		return 2
+	case layout.IsEdit:
+		return 3
+	default:
+		return ordinaryLayoutPriority
+	}
+}
+
+func primaryLayoutType(layout FormLayout) string {
+	switch {
+	case layout.IsDefault:
+		return LayoutTypeDefault
+	case layout.IsView:
+		return LayoutTypeView
+	case layout.IsCreate:
+		return LayoutTypeNew
+	case layout.IsEdit:
+		return LayoutTypeEdit
+	default:
+		return ""
 	}
 }
 
@@ -1788,11 +2098,20 @@ func toLayoutPropItems(props []FormFieldLayoutProp, field FormField) []FieldLayo
 	return items
 }
 
-func toLayoutItem(layout FormLayout) FormLayoutItem {
+func toLayoutItem(layout FormLayout, layoutType string) FormLayoutItem {
 	return FormLayoutItem{
-		FormID:     layout.FormID,
-		LayoutType: layout.LayoutType,
-		Schema:     layout.SchemaJSON,
+		ID:            layout.ID,
+		FormID:        layout.FormID,
+		Name:          layout.Name,
+		LayoutType:    layoutType,
+		Schema:        layout.SchemaJSON,
+		IsDefault:     layout.IsDefault,
+		IsView:        layout.IsView,
+		IsCreate:      layout.IsCreate,
+		IsEdit:        layout.IsEdit,
+		IsInitialized: layout.IsInitialized,
+		CreatedAt:     layout.CreatedAt.Format(time.RFC3339Nano),
+		UpdatedAt:     layout.UpdatedAt.Format(time.RFC3339Nano),
 	}
 }
 

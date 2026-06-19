@@ -187,9 +187,18 @@ type CreateDetailTableRequest struct {
 }
 
 type FormLayoutItem struct {
-	FormID     uint64          `json:"formId"`
-	LayoutType string          `json:"layoutType"`
-	Schema     json.RawMessage `json:"schema"`
+	ID            uint64          `json:"id,omitempty"`
+	FormID        uint64          `json:"formId"`
+	Name          string          `json:"name"`
+	LayoutType    string          `json:"layoutType,omitempty"`
+	Schema        json.RawMessage `json:"schema"`
+	IsDefault     bool            `json:"isDefault"`
+	IsView        bool            `json:"isView"`
+	IsCreate      bool            `json:"isCreate"`
+	IsEdit        bool            `json:"isEdit"`
+	IsInitialized bool            `json:"isInitialized"`
+	CreatedAt     string          `json:"createdAt,omitempty"`
+	UpdatedAt     string          `json:"updatedAt,omitempty"`
 }
 
 type UpsertFormLayoutRequest struct {
