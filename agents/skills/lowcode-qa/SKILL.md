@@ -14,6 +14,7 @@ description: Use for test strategy, test cases, automated tests, regression cove
 5. For end-to-end flows, test the minimum business loop: create or publish form, fill record, submit, trigger action, start workflow, approve, and inspect logs.
 6. Include regression checks for published version immutability and historical data readability.
 7. Keep tests deterministic. Avoid relying on external OpenAI calls in normal CI; mock AI responses and validate draft-review behavior.
+8. When manual or browser verification requires logging in, read the account list from the repository root `account.md` and use an appropriate listed account.
 
 ## Output
 

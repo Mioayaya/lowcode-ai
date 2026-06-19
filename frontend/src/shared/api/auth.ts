@@ -63,6 +63,7 @@ export const toAuthState = (payload: IAuthResponseType): IAuthStateType => {
     accessToken: payload.accessToken,
     tokenType: payload.tokenType,
     expiresIn: payload.expiresIn,
+    expiresAt: Date.now() + payload.expiresIn * 1000,
     user: payload.user,
     permissions: [],
     initialized: true,

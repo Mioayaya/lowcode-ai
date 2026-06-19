@@ -30,17 +30,29 @@ func (h Handler) RegisterRoutes(router gin.IRoutes, authMiddleware gin.HandlerFu
 	router.POST("/app-folders", authMiddleware, h.requireAppFormManage, h.createAppFolder)
 	router.PUT("/app-folders/reorder", authMiddleware, h.requireAppFormManage, h.reorderAppFolders)
 
-	router.GET("/apps/:appId/directories", authMiddleware, h.requireAppFormManage, h.listDirectories)
-	router.POST("/apps/:appId/directories", authMiddleware, h.requireAppFormManage, h.createDirectory)
+	router.GET("/apps/:id/directories", authMiddleware, h.requireAppFormManage, h.listDirectories)
+	router.POST("/apps/:id/directories", authMiddleware, h.requireAppFormManage, h.createDirectory)
 	router.PUT("/directories/:id/link-form", authMiddleware, h.requireAppFormManage, h.linkDirectoryForm)
 	router.PUT("/directories/:id/move", authMiddleware, h.requireAppFormManage, h.moveDirectory)
 
-	router.GET("/apps/:appId/forms", authMiddleware, h.requireAppFormManage, h.listForms)
-	router.POST("/apps/:appId/forms", authMiddleware, h.requireAppFormManage, h.createForm)
+	router.GET("/apps/:id/forms", authMiddleware, h.requireAppFormManage, h.listForms)
+	router.POST("/apps/:id/forms", authMiddleware, h.requireAppFormManage, h.createForm)
+	router.GET("/apps/:id/form-groups", authMiddleware, h.requireAppFormManage, h.listFormGroups)
+	router.POST("/apps/:id/form-groups", authMiddleware, h.requireAppFormManage, h.createFormGroup)
+	router.PUT("/apps/:id/form-groups/reorder", authMiddleware, h.requireAppFormManage, h.reorderFormGroups)
+	router.PUT("/form-groups/:id", authMiddleware, h.requireAppFormManage, h.updateFormGroup)
 	router.DELETE("/forms/:id", authMiddleware, h.requireAppFormManage, h.deleteForm)
 	router.GET("/forms/:id", authMiddleware, h.requireAppFormManage, h.getForm)
+	router.PUT("/forms/:id/info", authMiddleware, h.requireAppFormManage, h.updateFormInfo)
+	router.PUT("/forms/:id/move", authMiddleware, h.requireAppFormManage, h.moveForm)
 
 	router.GET("/forms/:id/fields", authMiddleware, h.requireAppFormManage, h.listFields)
+	router.POST("/forms/:id/fields", authMiddleware, h.requireAppFormManage, h.createField)
+	router.GET("/forms/:id/diy-tables", authMiddleware, h.requireAppFormManage, h.listDIYTables)
+	router.POST("/forms/:id/detail-tables", authMiddleware, h.requireAppFormManage, h.createDetailTable)
+	router.GET("/diy-tables/:id/fields", authMiddleware, h.requireAppFormManage, h.listDIYTableFields)
+	router.POST("/diy-tables/:id/fields", authMiddleware, h.requireAppFormManage, h.createDIYTableField)
+	router.PUT("/fields/:id", authMiddleware, h.requireAppFormManage, h.updateField)
 	router.PUT("/forms/:id/fields", authMiddleware, h.requireAppFormManage, h.replaceFields)
 
 	router.GET("/forms/:id/layouts/:layoutType", authMiddleware, h.requireAppFormManage, h.getLayout)
@@ -202,7 +214,7 @@ func (h Handler) deleteApp(ctx *gin.Context) {
 }
 
 func (h Handler) listDirectories(ctx *gin.Context) {
-	appID, ok := parseIDParam(ctx, "appId")
+	appID, ok := parseIDParam(ctx, "id")
 	if !ok {
 		return
 	}
@@ -216,7 +228,7 @@ func (h Handler) listDirectories(ctx *gin.Context) {
 }
 
 func (h Handler) createDirectory(ctx *gin.Context) {
-	appID, ok := parseIDParam(ctx, "appId")
+	appID, ok := parseIDParam(ctx, "id")
 	if !ok {
 		return
 	}
@@ -291,7 +303,7 @@ func (h Handler) moveDirectory(ctx *gin.Context) {
 }
 
 func (h Handler) listForms(ctx *gin.Context) {
-	appID, ok := parseIDParam(ctx, "appId")
+	appID, ok := parseIDParam(ctx, "id")
 	if !ok {
 		return
 	}
@@ -304,8 +316,96 @@ func (h Handler) listForms(ctx *gin.Context) {
 	response.OK(ctx, result)
 }
 
+func (h Handler) listFormGroups(ctx *gin.Context) {
+	appID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	result, err := h.service.ListFormGroups(ctx.Request.Context(), appID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) createFormGroup(ctx *gin.Context) {
+	appID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req CreateFormGroupRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	result, err := h.service.CreateFormGroup(ctx.Request.Context(), appID, req, actorID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) updateFormGroup(ctx *gin.Context) {
+	groupID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req UpdateFormGroupRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	result, err := h.service.UpdateFormGroup(ctx.Request.Context(), groupID, req, actorID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) reorderFormGroups(ctx *gin.Context) {
+	appID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req ReorderFormGroupsRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	if err := h.service.ReorderFormGroups(ctx.Request.Context(), appID, req, actorID); err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, gin.H{"updated": true})
+}
+
 func (h Handler) createForm(ctx *gin.Context) {
-	appID, ok := parseIDParam(ctx, "appId")
+	appID, ok := parseIDParam(ctx, "id")
 	if !ok {
 		return
 	}
@@ -356,6 +456,56 @@ func (h Handler) getForm(ctx *gin.Context) {
 	response.OK(ctx, result)
 }
 
+func (h Handler) updateFormInfo(ctx *gin.Context) {
+	formID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req UpdateFormInfoRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	result, err := h.service.UpdateFormInfo(ctx.Request.Context(), formID, req, actorID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) moveForm(ctx *gin.Context) {
+	formID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req MoveFormRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	actorID, ok := currentUserID(ctx)
+	if !ok {
+		return
+	}
+
+	result, err := h.service.MoveForm(ctx.Request.Context(), formID, req, actorID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
 func (h Handler) listFields(ctx *gin.Context) {
 	formID, ok := parseIDParam(ctx, "id")
 	if !ok {
@@ -363,6 +513,114 @@ func (h Handler) listFields(ctx *gin.Context) {
 	}
 
 	result, err := h.service.ListFields(ctx.Request.Context(), formID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) createField(ctx *gin.Context) {
+	formID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req CreateFormFieldRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	result, err := h.service.CreateField(ctx.Request.Context(), formID, req)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) listDIYTables(ctx *gin.Context) {
+	formID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	result, err := h.service.ListDIYTables(ctx.Request.Context(), formID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) createDetailTable(ctx *gin.Context) {
+	formID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req CreateDetailTableRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	result, err := h.service.CreateDetailTable(ctx.Request.Context(), formID, req)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) listDIYTableFields(ctx *gin.Context) {
+	diyTableID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	result, err := h.service.ListDIYTableFields(ctx.Request.Context(), diyTableID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) createDIYTableField(ctx *gin.Context) {
+	diyTableID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req CreateFormFieldRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	result, err := h.service.CreateDIYTableField(ctx.Request.Context(), diyTableID, req)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) updateField(ctx *gin.Context) {
+	fieldID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req UpdateFormFieldRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	result, err := h.service.UpdateField(ctx.Request.Context(), fieldID, req)
 	if err != nil {
 		h.writeError(ctx, err)
 		return
@@ -472,10 +730,16 @@ func (h Handler) writeError(ctx *gin.Context, err error) {
 		response.Error(ctx, http.StatusNotFound, "APP_NOT_FOUND", "app not found")
 	case errors.Is(err, ErrAppFolderNotFound):
 		response.Error(ctx, http.StatusNotFound, "APP_FOLDER_NOT_FOUND", "app folder not found")
+	case errors.Is(err, ErrFormGroupNotFound):
+		response.Error(ctx, http.StatusNotFound, "FORM_GROUP_NOT_FOUND", "form group not found")
 	case errors.Is(err, ErrDirectoryNotFound):
 		response.Error(ctx, http.StatusNotFound, "DIRECTORY_NOT_FOUND", "directory not found")
 	case errors.Is(err, ErrFormNotFound):
 		response.Error(ctx, http.StatusNotFound, "FORM_NOT_FOUND", "form not found")
+	case errors.Is(err, ErrFieldNotFound):
+		response.Error(ctx, http.StatusNotFound, "FIELD_NOT_FOUND", "field not found")
+	case errors.Is(err, ErrDIYTableNotFound):
+		response.Error(ctx, http.StatusNotFound, "DIY_TABLE_NOT_FOUND", "diy table not found")
 	case errors.Is(err, ErrCrossAppBinding):
 		response.Error(ctx, http.StatusBadRequest, "CROSS_APP_BINDING", "directory and form must belong to the same app")
 	case errors.Is(err, ErrFormInUse):

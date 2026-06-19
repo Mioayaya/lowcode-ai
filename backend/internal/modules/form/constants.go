@@ -7,6 +7,7 @@ const (
 	LayoutTypeView    = "view"
 
 	FieldTypeText       = "text"
+	FieldTypeTextarea   = "textarea"
 	FieldTypeNumber     = "number"
 	FieldTypeDate       = "date"
 	FieldTypeSelect     = "select"
@@ -14,6 +15,9 @@ const (
 	FieldTypeAttachment = "attachment"
 
 	FormStatusDraft = "draft"
+
+	DIYTableTypeMain   = "main"
+	DIYTableTypeDetail = "detail"
 )
 
 const defaultLayoutSchema = `{"version":1,"widgets":[]}`

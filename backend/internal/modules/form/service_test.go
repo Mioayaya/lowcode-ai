@@ -27,6 +27,15 @@ func TestIsValidKey(t *testing.T) {
 	}
 }
 
+func TestNormalizeDIYKeyAddsPrefix(t *testing.T) {
+	if got := normalizeDIYKey("customer"); got != "diy_customer" {
+		t.Fatalf("expected diy_customer, got %s", got)
+	}
+	if got := normalizeDIYKey("diy_customer"); got != "diy_customer" {
+		t.Fatalf("expected existing prefix to be preserved, got %s", got)
+	}
+}
+
 func TestNormalizeFieldItemsRejectsDuplicateFieldKey(t *testing.T) {
 	_, err := normalizeFieldItems(1, []FormFieldItem{
 		{Name: "Name", FieldKey: "name", Type: FieldTypeText},
@@ -61,6 +70,9 @@ func TestNormalizeFieldItemsDefaultsConfigAndSortOrder(t *testing.T) {
 	}
 	if fields[0].SortOrder != 1 {
 		t.Fatalf("expected default sort order 1, got %d", fields[0].SortOrder)
+	}
+	if fields[0].DBKey != "name" {
+		t.Fatalf("expected db key to follow field key, got %s", fields[0].DBKey)
 	}
 	if string(fields[0].ConfigJSON) != "{}" {
 		t.Fatalf("expected default config {}, got %s", string(fields[0].ConfigJSON))

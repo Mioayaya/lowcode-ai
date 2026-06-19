@@ -4,6 +4,7 @@ frontend/node_modules/
 backend/vendor/
 
 # Frontend build and cache output
+design/
 dist/
 build/
 frontend/dist/
