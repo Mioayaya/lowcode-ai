@@ -15,6 +15,7 @@ description: Use for implementing or modifying the Go backend of the low-code pl
 6. Record audit or execution logs for form publishing, record submission, action flow execution, workflow task changes, and permission changes.
 7. Keep JSON fields flexible but pull frequently queried fields into indexed columns or supporting index tables.
 8. Add focused tests for services, repositories, validators, and permission-sensitive handlers when behavior changes.
+9. When adding or changing backend migrations for the local MySQL schema, execute the required migration SQL yourself when local database access is available, then verify the affected table or endpoint. If execution is impossible, state the exact blocker and the command that remains.
 
 ## Output
 
@@ -22,6 +23,7 @@ Return:
 
 - Changed backend files
 - API or migration impact
+- Local migration execution and verification result
 - Transaction and permission notes
 - Tests run
 - Remaining backend risks

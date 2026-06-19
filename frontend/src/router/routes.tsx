@@ -17,6 +17,7 @@ import { AdminSettingsPage } from "../pages/admin-settings";
 import { AdminUsersPage } from "../pages/admin-users";
 import { AppAdminPage } from "../pages/app-admin";
 import { AppRuntimePage } from "../pages/app-runtime";
+import { LayoutDesignerPage } from "../pages/layout-designer";
 import { PlaceholderPage } from "../pages/placeholder";
 import { AuthCenterPage } from "../pages/auth-center";
 
@@ -69,6 +70,10 @@ export const router = createBrowserRouter([
       {
         path: "/apps/:appId/admin",
         element: <AppAdminPage />,
+      },
+      {
+        path: "/forms/:formId/layouts/:layoutId/designer",
+        element: <LayoutDesignerPage />,
       },
       {
         path: "/apps/:appId",

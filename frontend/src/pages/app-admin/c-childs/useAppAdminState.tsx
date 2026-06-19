@@ -7,21 +7,27 @@ import {
   createFormApi,
   createFormFieldApi,
   createFormGroupApi,
+  createFormLayoutApi,
   getAppFormsApi,
   getAppsApi,
   getDIYTableFieldsApi,
   getDIYTablesApi,
+  getFormLayoutsApi,
+  initializeFormLayoutApi,
   getFormGroupsApi,
   moveFormApi,
   reorderDIYTableFieldsApi,
   reorderFormGroupsApi,
+  setFormLayoutRoleApi,
   updateFormFieldApi,
   updateFormGroupApi,
   updateFormInfoApi,
+  type FormLayoutType,
   type IAppItemType,
   type IDIYTableItemType,
   type IFormFieldItemType,
   type IFormItemType,
+  type IFormLayoutItemType,
 } from "../../../shared/api/appForm";
 import { useAppSelector } from "../../../store/hooks";
 import { selectAuthState } from "../../../store/slices/authSlice";
@@ -60,6 +66,7 @@ export const AppAdminContent = () => {
   const [forms, setForms] = useState<IFormItemType[]>([]);
   const [diyTables, setDIYTables] = useState<IDIYTableItemType[]>([]);
   const [fields, setFields] = useState<IFormFieldItemType[]>([]);
+  const [layouts, setLayouts] = useState<IFormLayoutItemType[]>([]);
   const [activeGroupId, setActiveGroupId] = useState(ungroupedGroupId);
   const [activeFormId, setActiveFormId] = useState<number | null>(null);
   const [activeConfigTab, setActiveConfigTab] =
@@ -75,6 +82,9 @@ export const AppAdminContent = () => {
   const [selectedField, setSelectedField] = useState<IFormFieldItemType | null>(null);
   const [batchRows, setBatchRows] = useState<BatchFieldRowType[]>([]);
   const [formSaving, setFormSaving] = useState(false);
+  const [layoutsLoading, setLayoutsLoading] = useState(false);
+  const [layoutCreating, setLayoutCreating] = useState(false);
+  const [layoutActionKey, setLayoutActionKey] = useState<string | null>(null);
   const [formCreating, setFormCreating] = useState(false);
   const [fieldCreating, setFieldCreating] = useState(false);
   const [batchSaving, setBatchSaving] = useState(false);
@@ -152,6 +162,18 @@ export const AppAdminContent = () => {
     }
   };
 
+  const loadLayouts = async (formId: number) => {
+    if (!auth.accessToken) return;
+    setLayoutsLoading(true);
+    try {
+      setLayouts(await getFormLayoutsApi(auth.accessToken, formId));
+    } catch (error) {
+      Message.error(error instanceof Error ? error.message : "加载布局失败");
+    } finally {
+      setLayoutsLoading(false);
+    }
+  };
+
   useEffect(() => {
     const loadApp = async () => {
       if (!auth.accessToken || !Number.isFinite(appId) || appId <= 0) return;
@@ -186,6 +208,7 @@ export const AppAdminContent = () => {
       infoForm.resetFields();
       setFields([]);
       setDIYTables([]);
+      setLayouts([]);
       setActiveDIYTableId(null);
       return;
     }
@@ -194,6 +217,7 @@ export const AppAdminContent = () => {
       description: activeForm.description,
     });
     void loadDIYTables(activeForm.id);
+    void loadLayouts(activeForm.id);
   }, [activeForm?.id]);
 
   useEffect(() => {
@@ -472,6 +496,59 @@ export const AppAdminContent = () => {
     }
   };
 
+  const handleInitializeLayout = async (layout: IFormLayoutItemType) => {
+    if (!auth.accessToken || !activeForm) return;
+    setLayoutActionKey(`initialize-${layout.id}`);
+    try {
+      await initializeFormLayoutApi(auth.accessToken, layout.id);
+      await loadLayouts(activeForm.id);
+      Message.success("布局已初始化");
+    } catch (error) {
+      Message.error(error instanceof Error ? error.message : "初始化布局失败");
+    } finally {
+      setLayoutActionKey(null);
+    }
+  };
+
+  const handleCreateLayout = async () => {
+    if (!auth.accessToken || !activeForm) return;
+    setLayoutCreating(true);
+    try {
+      await createFormLayoutApi(auth.accessToken, activeForm.id, {
+        name: `布局 ${layouts.length + 1}`,
+      });
+      await loadLayouts(activeForm.id);
+      Message.success("布局已创建");
+    } catch (error) {
+      Message.error(error instanceof Error ? error.message : "创建布局失败");
+    } finally {
+      setLayoutCreating(false);
+    }
+  };
+
+  const handleSetLayoutRole = async (
+    layout: IFormLayoutItemType,
+    layoutType: FormLayoutType,
+  ) => {
+    if (!auth.accessToken || !activeForm) return;
+    setLayoutActionKey(`${layoutType}-${layout.id}`);
+    try {
+      await setFormLayoutRoleApi(auth.accessToken, layout.id, layoutType);
+      await loadLayouts(activeForm.id);
+      Message.success("布局角色已更新");
+    } catch (error) {
+      Message.error(error instanceof Error ? error.message : "设置布局角色失败");
+    } finally {
+      setLayoutActionKey(null);
+    }
+  };
+
+  const openLayoutDesigner = (layout: IFormLayoutItemType) => {
+    if (!activeForm) return;
+    const target = `/forms/${activeForm.id}/layouts/${layout.id}/designer`;
+    window.open(target, "_blank", "noopener,noreferrer");
+  };
+
   const reorderGroups = (draggedGroupId: string, targetGroupId: string) => {
     if (draggedGroupId === ungroupedGroupId || targetGroupId === ungroupedGroupId) {
       return;
@@ -574,6 +651,10 @@ export const AppAdminContent = () => {
       groupSaving={groupSaving}
       groups={groups}
       infoForm={infoForm}
+      layoutActionKey={layoutActionKey}
+      layoutCreating={layoutCreating}
+      layouts={layouts}
+      layoutsLoading={layoutsLoading}
       mainDIYTable={mainDIYTable}
       propertyModalVisible={propertyModalVisible}
       propertySaving={propertySaving}
@@ -596,6 +677,7 @@ export const AppAdminContent = () => {
       onCreateDetailTable={handleCreateDetailTable}
       onCreateField={createFieldForActiveTable}
       onCreateForm={handleCreateForm}
+      onCreateLayout={() => void handleCreateLayout()}
       onMoveForm={(formId, groupId) => void handleMoveForm(formId, groupId)}
       onReorderFields={(draggedFieldId, targetFieldId) =>
         void handleReorderFields(draggedFieldId, targetFieldId)
@@ -608,6 +690,11 @@ export const AppAdminContent = () => {
       openBatchModal={openBatchModal}
       openCreateFieldModal={openCreateFieldModal}
       openDetailModal={openDetailModal}
+      onInitializeLayout={(layout) => void handleInitializeLayout(layout)}
+      onOpenLayoutDesigner={openLayoutDesigner}
+      onSetLayoutRole={(layout, layoutType) =>
+        void handleSetLayoutRole(layout, layoutType)
+      }
     />
   );
 };

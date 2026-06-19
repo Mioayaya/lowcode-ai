@@ -59,6 +59,23 @@ export interface IFormFieldItemType {
   updatedAt?: string;
 }
 
+export type FormLayoutType = "default" | "view" | "new" | "edit";
+
+export interface IFormLayoutItemType {
+  id: number;
+  formId: number;
+  name: string;
+  layoutType?: FormLayoutType | "";
+  schema: unknown;
+  isDefault: boolean;
+  isView: boolean;
+  isCreate: boolean;
+  isEdit: boolean;
+  isInitialized: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
 export interface IFieldLayoutPropType {
   layoutType: "new" | "edit" | "view";
   visible: boolean;
@@ -325,6 +342,48 @@ export const getFormFieldsApi = async (token: string, formId: number) => {
   return requestJson<IFormFieldItemType[]>(`/api/forms/${formId}/fields`, {
     token,
   });
+};
+
+export const getFormLayoutsApi = async (token: string, formId: number) => {
+  return requestJson<IFormLayoutItemType[]>(`/api/forms/${formId}/layouts`, {
+    token,
+  });
+};
+
+export const createFormLayoutApi = async (
+  token: string,
+  formId: number,
+  payload: { name?: string } = {},
+) => {
+  return requestJson<IFormLayoutItemType>(`/api/forms/${formId}/layouts`, {
+    method: "POST",
+    token,
+    body: payload,
+  });
+};
+
+export const initializeFormLayoutApi = async (
+  token: string,
+  layoutId: number,
+) => {
+  return requestJson<IFormLayoutItemType>(`/api/layouts/${layoutId}/initialize`, {
+    method: "PUT",
+    token,
+  });
+};
+
+export const setFormLayoutRoleApi = async (
+  token: string,
+  layoutId: number,
+  layoutType: FormLayoutType,
+) => {
+  return requestJson<IFormLayoutItemType>(
+    `/api/layouts/${layoutId}/roles/${layoutType}`,
+    {
+      method: "PUT",
+      token,
+    },
+  );
 };
 
 export const getDIYTablesApi = async (token: string, formId: number) => {

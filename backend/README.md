@@ -23,6 +23,13 @@ with Gin, GORM, and MySQL 8.0.
    mysql -u lowcode -p lowcode < backend/migrations/000002_require_user_email.up.sql
    mysql -u lowcode -p lowcode < backend/migrations/000003_seed_system_admin_rbac.up.sql
    mysql -u lowcode -p lowcode < backend/migrations/000004_system_settings.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000005_app_form_config.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000006_diy_form_tables.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000007_form_groups.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000008_diy_table_fields.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000009_field_layout_props_options.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000010_seed_field_type_options.up.sql
+   mysql -u lowcode -p lowcode < backend/migrations/000011_form_layout_roles.up.sql
    ```
 
 4. Start the backend:

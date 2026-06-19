@@ -57,6 +57,7 @@ func (h Handler) RegisterRoutes(router gin.IRoutes, authMiddleware gin.HandlerFu
 	router.PUT("/forms/:id/fields", authMiddleware, h.requireAppFormManage, h.replaceFields)
 
 	router.GET("/forms/:id/layouts", authMiddleware, h.requireAppFormManage, h.listLayouts)
+	router.POST("/forms/:id/layouts", authMiddleware, h.requireAppFormManage, h.createLayout)
 	router.GET("/forms/:id/layouts/:layoutType", authMiddleware, h.requireAppFormManage, h.getLayout)
 	router.PUT("/forms/:id/layouts/:layoutType", authMiddleware, h.requireAppFormManage, h.upsertLayout)
 	router.PUT("/layouts/:id/initialize", authMiddleware, h.requireAppFormManage, h.initializeLayout)
@@ -693,6 +694,26 @@ func (h Handler) listLayouts(ctx *gin.Context) {
 	}
 
 	result, err := h.service.ListLayouts(ctx.Request.Context(), formID)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) createLayout(ctx *gin.Context) {
+	formID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req CreateFormLayoutRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	result, err := h.service.CreateLayout(ctx.Request.Context(), formID, req)
 	if err != nil {
 		h.writeError(ctx, err)
 		return

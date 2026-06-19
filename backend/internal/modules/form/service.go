@@ -1180,6 +1180,28 @@ func (s Service) ListLayouts(ctx context.Context, formID uint64) ([]FormLayoutIt
 	return items, nil
 }
 
+func (s Service) CreateLayout(ctx context.Context, formID uint64, req CreateFormLayoutRequest) (FormLayoutItem, error) {
+	if _, err := s.findFormByID(ctx, formID); err != nil {
+		return FormLayoutItem{}, err
+	}
+
+	name := strings.TrimSpace(req.Name)
+	if name == "" {
+		name = "新建布局"
+	}
+
+	layout := FormLayout{
+		FormID:     formID,
+		Name:       name,
+		SchemaJSON: json.RawMessage(defaultLayoutSchema),
+	}
+	if err := s.db.WithContext(ctx).Create(&layout).Error; err != nil {
+		return FormLayoutItem{}, err
+	}
+
+	return toLayoutItem(layout, primaryLayoutType(layout)), nil
+}
+
 func (s Service) UpsertLayout(ctx context.Context, formID uint64, layoutType string, req UpsertFormLayoutRequest) (FormLayoutItem, error) {
 	if !isValidLayoutType(layoutType) {
 		return FormLayoutItem{}, ErrInvalidLayoutType

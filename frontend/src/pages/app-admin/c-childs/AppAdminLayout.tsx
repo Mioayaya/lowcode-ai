@@ -5,6 +5,8 @@ import type {
   IDIYTableItemType,
   IFormFieldItemType,
   IFormItemType,
+  IFormLayoutItemType,
+  FormLayoutType,
 } from "../../../shared/api/appForm";
 import { AppAdminPageDiv, AppAdminWorkspaceSection } from "../style";
 import { AdminTopbar } from "./AdminTopbar";
@@ -58,6 +60,10 @@ type AppAdminLayoutProps = {
   groupSaving: boolean;
   groups: FormGroupViewType[];
   infoForm: FormInstance<FormInfoValuesType>;
+  layoutActionKey: string | null;
+  layoutCreating: boolean;
+  layouts: IFormLayoutItemType[];
+  layoutsLoading: boolean;
   mainDIYTable: IDIYTableItemType | null;
   propertyModalVisible: boolean;
   propertySaving: boolean;
@@ -80,6 +86,9 @@ type AppAdminLayoutProps = {
   onCreateDetailTable: (values: DetailTableValuesType) => void;
   onCreateField: (values: CreateFieldValuesType) => void;
   onCreateForm: (values: CreateFormValuesType) => void;
+  onCreateLayout: () => void;
+  onInitializeLayout: (layout: IFormLayoutItemType) => void;
+  onOpenLayoutDesigner: (layout: IFormLayoutItemType) => void;
   onMoveForm: (formId: number, groupId: number | null) => void;
   onReorderGroups: (draggedGroupId: string, targetGroupId: string) => void;
   onReorderFields: (draggedFieldId: number, targetFieldId: number) => void;
@@ -87,6 +96,7 @@ type AppAdminLayoutProps = {
   onSaveFieldProperties: (values: FieldPropertyValuesType) => void;
   onSaveFormInfo: (values: FormInfoValuesType) => void;
   onSaveGroup: (values: GroupFormValuesType) => void;
+  onSetLayoutRole: (layout: IFormLayoutItemType, layoutType: FormLayoutType) => void;
   openBatchModal: () => void;
   openCreateFieldModal: () => void;
   openDetailModal: () => void;

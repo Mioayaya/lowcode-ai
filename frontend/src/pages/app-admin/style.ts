@@ -462,6 +462,20 @@ export const AppAdminConfigMain = styled.main(({ theme }) => ({
     maxWidth: 760,
   },
 
+  ".app-admin-layouts": {
+    display: "grid",
+    gap: 12,
+    maxWidth: 1120,
+  },
+
+  ".app-admin-layouts__toolbar": {
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 32,
+    color: theme.colors.textTertiary,
+  },
+
   ".app-admin-detail-panel__toolbar": {
     display: "flex",
     alignItems: "center",

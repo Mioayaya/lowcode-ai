@@ -1,12 +1,75 @@
-import { Button, Form, Input, Table, Tabs } from "@arco-design/web-react";
-import { IconApps, IconFile, IconPlus } from "@arco-design/web-react/icon";
-import type { DragEvent } from "react";
+import {
+  Button,
+  Form,
+  Input,
+  Space,
+  Table,
+  Tabs,
+  Tag,
+  Tooltip,
+} from "@arco-design/web-react";
+import {
+  IconApps,
+  IconEdit,
+  IconEye,
+  IconFile,
+  IconLayout,
+  IconPlus,
+  IconRefresh,
+  IconShareExternal,
+} from "@arco-design/web-react/icon";
+import type { TableColumnProps } from "@arco-design/web-react";
+import type { DragEvent, ReactNode } from "react";
+import type {
+  FormLayoutType,
+  IFormLayoutItemType,
+} from "../../../shared/api/appForm";
 import { AppAdminConfigMain } from "../style";
 import { adminModules, configTabs } from "./constants";
 import type { AdminModuleKeyType, FormConfigPanelProps } from "./types";
+import { formatTime } from "./utils";
 
 type ConfigPanelProps = FormConfigPanelProps & {
   activeModule: AdminModuleKeyType;
+};
+
+type LayoutRoleOptionType = {
+  type: FormLayoutType;
+  label: string;
+  icon: ReactNode;
+};
+
+const layoutRoleOptions: LayoutRoleOptionType[] = [
+  { type: "default", label: "默认", icon: <IconLayout /> },
+  { type: "view", label: "查看", icon: <IconEye /> },
+  { type: "new", label: "新建", icon: <IconPlus /> },
+  { type: "edit", label: "编辑", icon: <IconEdit /> },
+];
+
+const getLayoutRoleTags = (layout: IFormLayoutItemType) => {
+  const roles = [
+    layout.isDefault ? "默认" : null,
+    layout.isView ? "查看" : null,
+    layout.isCreate ? "新建" : null,
+    layout.isEdit ? "编辑" : null,
+  ].filter((role): role is string => Boolean(role));
+
+  return roles.length > 0 ? roles : ["普通"];
+};
+
+const hasLayoutRole = (layout: IFormLayoutItemType, role: FormLayoutType) => {
+  switch (role) {
+    case "default":
+      return layout.isDefault;
+    case "view":
+      return layout.isView;
+    case "new":
+      return layout.isCreate;
+    case "edit":
+      return layout.isEdit;
+    default:
+      return false;
+  }
 };
 
 export const ConfigPanel = ({
@@ -19,6 +82,10 @@ export const ConfigPanel = ({
   fields,
   formSaving,
   infoForm,
+  layoutActionKey,
+  layoutCreating,
+  layouts,
+  layoutsLoading,
   mainDIYTable,
   setActiveConfigTab,
   setActiveDIYTableId,
@@ -26,9 +93,93 @@ export const ConfigPanel = ({
   openBatchModal,
   openCreateFieldModal,
   openDetailModal,
+  onCreateLayout,
+  onInitializeLayout,
+  onOpenLayoutDesigner,
   onReorderFields,
   onSaveFormInfo,
+  onSetLayoutRole,
 }: ConfigPanelProps) => {
+  const layoutColumns: TableColumnProps<IFormLayoutItemType>[] = [
+    {
+      title: "布局名称",
+      dataIndex: "name",
+      width: 220,
+      render: (_, layout) => (
+        <Button
+          type="text"
+          size="small"
+          icon={<IconShareExternal />}
+          onClick={() => onOpenLayoutDesigner(layout)}
+        >
+          {layout.name}
+        </Button>
+      ),
+    },
+    {
+      title: "角色",
+      dataIndex: "roles",
+      width: 220,
+      render: (_, layout) => (
+        <Space size={6} wrap>
+          {getLayoutRoleTags(layout).map((role) => (
+            <Tag key={role} color={role === "普通" ? "gray" : "arcoblue"}>
+              {role}
+            </Tag>
+          ))}
+        </Space>
+      ),
+    },
+    {
+      title: "初始化",
+      dataIndex: "isInitialized",
+      width: 120,
+      render: (_, layout) => (
+        <Tag color={layout.isInitialized ? "green" : "orangered"}>
+          {layout.isInitialized ? "已初始化" : "未初始化"}
+        </Tag>
+      ),
+    },
+    {
+      title: "更新时间",
+      dataIndex: "updatedAt",
+      width: 190,
+      render: (value) => formatTime(String(value)),
+    },
+    {
+      title: "操作",
+      dataIndex: "actions",
+      width: 420,
+      fixed: "right",
+      render: (_, layout) => (
+        <Space size={8} wrap>
+          <Button
+            size="mini"
+            icon={<IconRefresh />}
+            loading={layoutActionKey === `initialize-${layout.id}`}
+            disabled={layout.isInitialized}
+            onClick={() => onInitializeLayout(layout)}
+          >
+            初始化
+          </Button>
+          {layoutRoleOptions.map((role) => (
+            <Tooltip key={role.type} content={`设为${role.label}布局`}>
+              <Button
+                size="mini"
+                icon={role.icon}
+                type={hasLayoutRole(layout, role.type) ? "primary" : "secondary"}
+                loading={layoutActionKey === `${role.type}-${layout.id}`}
+                onClick={() => onSetLayoutRole(layout, role.type)}
+              >
+                {role.label}
+              </Button>
+            </Tooltip>
+          ))}
+        </Space>
+      ),
+    },
+  ];
+
   if (activeModule !== "forms") {
     return (
       <AppAdminConfigMain data-mode="single">
@@ -73,6 +224,15 @@ export const ConfigPanel = ({
                   新增字段
                 </Button>
               </div>
+            ) : activeConfigTab === "layout" ? (
+              <Button
+                type="primary"
+                icon={<IconPlus />}
+                loading={layoutCreating}
+                onClick={onCreateLayout}
+              >
+                新建布局
+              </Button>
             ) : null}
           </div>
 
@@ -159,6 +319,23 @@ export const ConfigPanel = ({
                 />
               </div>
             </div>
+          ) : activeConfigTab === "layout" ? (
+            <div className="app-admin-layouts">
+              <div className="app-admin-layouts__toolbar">
+                <span>{layouts.length} 个布局</span>
+              </div>
+              <div className="app-admin-field-table">
+                <Table
+                  rowKey="id"
+                  columns={layoutColumns}
+                  data={layouts}
+                  loading={layoutsLoading}
+                  pagination={false}
+                  tableLayoutFixed
+                  scroll={{ x: 1180 }}
+                />
+              </div>
+            </div>
           ) : (
             <div className="app-admin-config__empty">
               <IconFile />
@@ -171,7 +348,7 @@ export const ConfigPanel = ({
         <section className="app-admin-config__empty">
           <IconFile />
           <strong>暂无表单</strong>
-          <span>在左侧表列表中新建表单后，这里会展示信息、字段、布局和视图配置。</span>
+          <span>在左侧表单列表中新建表单后，这里会展示信息、字段、布局和视图配置。</span>
         </section>
       )}
     </AppAdminConfigMain>

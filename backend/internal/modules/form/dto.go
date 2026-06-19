@@ -201,6 +201,10 @@ type FormLayoutItem struct {
 	UpdatedAt     string          `json:"updatedAt,omitempty"`
 }
 
+type CreateFormLayoutRequest struct {
+	Name string `json:"name" binding:"omitempty,max=128"`
+}
+
 type UpsertFormLayoutRequest struct {
 	Schema json.RawMessage `json:"schema" binding:"required"`
 }

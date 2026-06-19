@@ -1,6 +1,6 @@
 ALTER TABLE form_layouts
   DROP INDEX uk_form_layouts_form_type,
-  ADD COLUMN name VARCHAR(128) NOT NULL DEFAULT '默认布局' AFTER form_id,
+  ADD COLUMN name VARCHAR(128) NOT NULL DEFAULT '' AFTER form_id,
   ADD COLUMN is_default TINYINT(1) NOT NULL DEFAULT 0 AFTER schema_json,
   ADD COLUMN is_view TINYINT(1) NOT NULL DEFAULT 0 AFTER is_default,
   ADD COLUMN is_create TINYINT(1) NOT NULL DEFAULT 0 AFTER is_view,
