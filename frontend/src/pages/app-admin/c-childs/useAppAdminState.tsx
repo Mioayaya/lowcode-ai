@@ -13,13 +13,13 @@ import {
   getDIYTablesApi,
   getFormGroupsApi,
   moveFormApi,
+  reorderDIYTableFieldsApi,
   reorderFormGroupsApi,
   updateFormFieldApi,
   updateFormGroupApi,
   updateFormInfoApi,
   type IAppItemType,
   type IDIYTableItemType,
-  type IFieldLayoutPropType,
   type IFormFieldItemType,
   type IFormItemType,
 } from "../../../shared/api/appForm";
@@ -27,7 +27,6 @@ import { useAppSelector } from "../../../store/hooks";
 import { selectAuthState } from "../../../store/slices/authSlice";
 import { AppAdminLayout } from "./AppAdminLayout";
 import {
-  fieldLayoutTabs,
   keyPattern,
   ungroupedGroup,
   ungroupedGroupId,
@@ -38,7 +37,6 @@ import type {
   CreateFieldValuesType,
   CreateFormValuesType,
   DetailTableValuesType,
-  FieldLayoutType,
   FieldPropertyValuesType,
   FormConfigTabKeyType,
   FormGroupViewType,
@@ -104,44 +102,6 @@ export const AppAdminContent = () => {
     diyTables.find((item) => item.id === activeDIYTableId) ?? null;
   const mainDIYTable = diyTables.find((item) => item.tableType === "main") ?? null;
   const detailTables = diyTables.filter((item) => item.tableType === "detail");
-
-  const getFieldLayoutProps = (
-    field: IFormFieldItemType,
-  ): Record<FieldLayoutType, Omit<IFieldLayoutPropType, "layoutType">> => {
-    const defaults = fieldLayoutTabs.reduce(
-      (result, layout) => ({
-        ...result,
-        [layout.key]: {
-          visible: true,
-          editable: layout.key !== "view",
-          required: layout.key !== "view" && field.isRequired,
-          sortOrder: field.sortOrder || 1,
-        },
-      }),
-      {} as Record<FieldLayoutType, Omit<IFieldLayoutPropType, "layoutType">>,
-    );
-
-    for (const prop of field.layoutProps ?? []) {
-      defaults[prop.layoutType] = {
-        visible: prop.visible,
-        editable: prop.editable,
-        required: prop.required,
-        sortOrder: prop.sortOrder || field.sortOrder || 1,
-      };
-    }
-    return defaults;
-  };
-
-  const toLayoutPropPayload = (
-    values: FieldPropertyValuesType,
-  ): IFieldLayoutPropType[] =>
-    fieldLayoutTabs.map((layout) => ({
-      layoutType: layout.key,
-      visible: Boolean(values.layoutProps[layout.key]?.visible),
-      editable: Boolean(values.layoutProps[layout.key]?.editable),
-      required: Boolean(values.layoutProps[layout.key]?.required),
-      sortOrder: Number(values.layoutProps[layout.key]?.sortOrder) || 1,
-    }));
 
   const loadGroups = async () => {
     if (!auth.accessToken || !Number.isFinite(appId) || appId <= 0) return;
@@ -392,8 +352,11 @@ export const AppAdminContent = () => {
     setBatchSaving(true);
     try {
       for (const row of existingRows) {
+        const currentField = fields.find((field) => field.id === row.id);
         await updateFormFieldApi(auth.accessToken, row.id as number, {
           name: row.name.trim(),
+          type: currentField?.type ?? row.type,
+          sortOrder: currentField?.sortOrder ?? 1,
         });
       }
       for (const row of newRows) {
@@ -425,7 +388,8 @@ export const AppAdminContent = () => {
     fieldPropertyForm.resetFields();
     fieldPropertyForm.setFieldsValue({
       name: field.name,
-      layoutProps: getFieldLayoutProps(field),
+      type: field.type,
+      sortOrder: field.sortOrder || 1,
     });
     setPropertyModalVisible(true);
   };
@@ -433,13 +397,14 @@ export const AppAdminContent = () => {
   const handleSaveFieldProperties = async (values: FieldPropertyValuesType) => {
     if (!auth.accessToken || !selectedField || !activeDIYTable) return;
     const name = values.name.trim();
-    if (!name) return;
+    if (!name || !values.type || !values.sortOrder) return;
 
     setPropertySaving(true);
     try {
       const nextField = await updateFormFieldApi(auth.accessToken, selectedField.id, {
         name,
-        layoutProps: toLayoutPropPayload(values),
+        type: values.type,
+        sortOrder: Number(values.sortOrder),
       });
       setFields((currentFields) =>
         currentFields
@@ -453,6 +418,32 @@ export const AppAdminContent = () => {
       Message.error(error instanceof Error ? error.message : "保存字段属性失败");
     } finally {
       setPropertySaving(false);
+    }
+  };
+
+  const handleReorderFields = async (draggedFieldId: number, targetFieldId: number) => {
+    if (!auth.accessToken || !activeDIYTable || draggedFieldId === targetFieldId) return;
+    const draggedIndex = fields.findIndex((field) => field.id === draggedFieldId);
+    const targetIndex = fields.findIndex((field) => field.id === targetFieldId);
+    if (draggedIndex < 0 || targetIndex < 0) return;
+
+    const previousFields = fields;
+    const nextFields = moveItem(fields, draggedIndex, targetIndex).map((field, index) => ({
+      ...field,
+      sortOrder: index + 1,
+    }));
+    setFields(nextFields);
+    try {
+      const savedFields = await reorderDIYTableFieldsApi(
+        auth.accessToken,
+        activeDIYTable.id,
+        nextFields.map((field) => field.id),
+      );
+      setFields(savedFields);
+      Message.success("字段排序已保存");
+    } catch (error) {
+      setFields(previousFields);
+      Message.error(error instanceof Error ? error.message : "保存字段排序失败");
     }
   };
 
@@ -606,6 +597,9 @@ export const AppAdminContent = () => {
       onCreateField={createFieldForActiveTable}
       onCreateForm={handleCreateForm}
       onMoveForm={(formId, groupId) => void handleMoveForm(formId, groupId)}
+      onReorderFields={(draggedFieldId, targetFieldId) =>
+        void handleReorderFields(draggedFieldId, targetFieldId)
+      }
       onReorderGroups={reorderGroups}
       onSaveBatchFields={handleSaveBatchFields}
       onSaveFieldProperties={handleSaveFieldProperties}

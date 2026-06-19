@@ -1,4 +1,5 @@
-import { Button, Checkbox, Input, Select, Space, Tag } from "@arco-design/web-react";
+import { Button, Checkbox, Input, Select } from "@arco-design/web-react";
+import { IconDragDotVertical } from "@arco-design/web-react/icon";
 import type { TableColumnProps } from "@arco-design/web-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { IFormFieldItemType } from "../../../shared/api/appForm";
@@ -6,17 +7,19 @@ import { fieldTypes } from "./constants";
 import type { BatchFieldRowType } from "./types";
 import { formatTime, getFieldTypeLabel } from "./utils";
 
-const getLayoutProp = (row: IFormFieldItemType, layoutType: string) =>
-  row.layoutProps?.find((item) => item.layoutType === layoutType);
-
 export const createFieldColumns = (
   onEditProperties: (field: IFormFieldItemType) => void,
 ): TableColumnProps<IFormFieldItemType>[] => [
-  { title: "排序", dataIndex: "sortOrder", width: 80 },
-  { title: "form_field_id", dataIndex: "formFieldId", width: 130 },
+  {
+    title: "",
+    dataIndex: "drag",
+    width: 46,
+    render: () => <IconDragDotVertical className="app-admin-field-drag-handle" />,
+  },
   { title: "字段名称", dataIndex: "name", width: 180 },
   { title: "Key", dataIndex: "fieldKey", width: 160 },
   { title: "数据库 Key", dataIndex: "dbKey", width: 160 },
+  { title: "form_field_id", dataIndex: "formFieldId", width: 130 },
   {
     title: "类型",
     dataIndex: "type",
@@ -24,32 +27,12 @@ export const createFieldColumns = (
     render: (value) => getFieldTypeLabel(String(value)),
   },
   {
-    title: "布局属性",
-    dataIndex: "layoutProps",
-    width: 230,
-    render: (_, row) => (
-      <Space size={4} wrap>
-        {(["new", "edit", "view"] as const).map((layoutType) => {
-          const prop = getLayoutProp(row, layoutType);
-          const label =
-            layoutType === "new" ? "新建" : layoutType === "edit" ? "编辑" : "查看";
-          return (
-            <Tag key={layoutType} color={prop?.visible ? "arcoblue" : "gray"}>
-              {label}
-              {prop?.required ? " 必填" : ""}
-              {prop?.editable ? " 可编" : ""}
-            </Tag>
-          );
-        })}
-      </Space>
-    ),
-  },
-  {
     title: "创建时间",
     dataIndex: "createdAt",
     width: 190,
     render: (value) => formatTime(String(value)),
   },
+  { title: "排序", dataIndex: "sortOrder", width: 80 },
   {
     title: "操作",
     dataIndex: "actions",

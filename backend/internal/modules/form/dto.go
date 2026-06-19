@@ -157,7 +157,13 @@ type CreateFormFieldRequest struct {
 
 type UpdateFormFieldRequest struct {
 	Name        string                `json:"name" binding:"required,max=128"`
+	Type        string                `json:"type" binding:"required,max=64"`
+	SortOrder   int                   `json:"sortOrder" binding:"required"`
 	LayoutProps []FieldLayoutPropItem `json:"layoutProps"`
+}
+
+type ReorderFormFieldsRequest struct {
+	FieldIDs []uint64 `json:"fieldIds" binding:"required"`
 }
 
 type ReplaceFormFieldsRequest struct {

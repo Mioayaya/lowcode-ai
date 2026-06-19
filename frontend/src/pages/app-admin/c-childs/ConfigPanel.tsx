@@ -1,5 +1,6 @@
 import { Button, Form, Input, Table, Tabs } from "@arco-design/web-react";
 import { IconApps, IconFile, IconPlus } from "@arco-design/web-react/icon";
+import type { DragEvent } from "react";
 import { AppAdminConfigMain } from "../style";
 import { adminModules, configTabs } from "./constants";
 import type { AdminModuleKeyType, FormConfigPanelProps } from "./types";
@@ -25,6 +26,7 @@ export const ConfigPanel = ({
   openBatchModal,
   openCreateFieldModal,
   openDetailModal,
+  onReorderFields,
   onSaveFormInfo,
 }: ConfigPanelProps) => {
   if (activeModule !== "forms") {
@@ -132,8 +134,28 @@ export const ConfigPanel = ({
                     showTotal: true,
                     pageSize: 10,
                   }}
+                  onRow={(record) => ({
+                    draggable: true,
+                    onDragStart: (event: DragEvent<HTMLElement>) => {
+                      event.dataTransfer.setData("text/plain", String(record.id));
+                      event.dataTransfer.effectAllowed = "move";
+                    },
+                    onDragOver: (event: DragEvent<HTMLElement>) => {
+                      event.preventDefault();
+                      event.dataTransfer.dropEffect = "move";
+                    },
+                    onDrop: (event: DragEvent<HTMLElement>) => {
+                      event.preventDefault();
+                      const draggedFieldId = Number(
+                        event.dataTransfer.getData("text/plain"),
+                      );
+                      if (Number.isFinite(draggedFieldId) && draggedFieldId > 0) {
+                        onReorderFields(draggedFieldId, record.id);
+                      }
+                    },
+                  })}
                   tableLayoutFixed
-                  scroll={{ x: 1320 }}
+                  scroll={{ x: 1220 }}
                 />
               </div>
             </div>

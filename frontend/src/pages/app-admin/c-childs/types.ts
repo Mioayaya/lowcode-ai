@@ -1,14 +1,12 @@
 import type { FormInstance, TableColumnProps } from "@arco-design/web-react";
 import type {
   IDIYTableItemType,
-  IFieldLayoutPropType,
   IFormFieldItemType,
   IFormItemType,
 } from "../../../shared/api/appForm";
 
 export type AdminModuleKeyType = "forms" | "workflow" | "actionFlow";
 export type FormConfigTabKeyType = "info" | "fields" | "layout" | "views";
-export type FieldLayoutType = IFieldLayoutPropType["layoutType"];
 
 export type FormGroupViewType = {
   id: string;
@@ -54,7 +52,8 @@ export type BatchFieldRowType = {
 
 export type FieldPropertyValuesType = {
   name: string;
-  layoutProps: Record<FieldLayoutType, Omit<IFieldLayoutPropType, "layoutType">>;
+  type: string;
+  sortOrder: number;
 };
 
 export type FormConfigPanelProps = {
@@ -77,5 +76,6 @@ export type FormConfigPanelProps = {
   openBatchModal: () => void;
   openCreateFieldModal: () => void;
   openDetailModal: () => void;
+  onReorderFields: (draggedFieldId: number, targetFieldId: number) => void;
   onSaveFormInfo: (values: FormInfoValuesType) => void;
 };

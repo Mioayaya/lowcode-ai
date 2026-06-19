@@ -431,6 +431,15 @@ export const AppAdminConfigMain = styled.main(({ theme }) => ({
     background: theme.colors.primarySoft,
   },
 
+  ".app-admin-field-table .arco-table-tr[draggable='true']": {
+    cursor: "grab",
+  },
+
+  ".app-admin-field-drag-handle": {
+    color: theme.colors.textTertiary,
+    fontSize: 18,
+  },
+
   ".app-admin-field-table .arco-table-body, .app-admin-field-table .arco-table-content-scroll": {
     background: theme.colors.panelBg,
   },

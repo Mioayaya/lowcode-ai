@@ -986,21 +986,34 @@ func (s Service) UpdateField(ctx context.Context, fieldID uint64, req UpdateForm
 	}
 
 	name := strings.TrimSpace(req.Name)
-	if name == "" {
+	fieldType := strings.TrimSpace(req.Type)
+	if name == "" || fieldType == "" || req.SortOrder <= 0 {
 		return FormFieldItem{}, ErrInvalidRequest
+	}
+	if !isValidFieldType(fieldType) {
+		return FormFieldItem{}, ErrInvalidFieldType
 	}
 
 	field.Name = name
+	field.Type = fieldType
+	field.SortOrder = req.SortOrder
 	props, err := normalizeLayoutPropItems(field, req.LayoutProps)
 	if err != nil {
 		return FormFieldItem{}, err
 	}
-	if len(props) > 0 {
-		field.SortOrder = sortOrderFromLayoutProps(props, field.SortOrder)
-	}
 
 	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Save(&field).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&DIYFormField{}).
+			Where("form_field_id = ?", field.ID).
+			Update("column_type", mysqlColumnTypeForField(field.Type)).Error; err != nil {
+			return err
+		}
+		if err := tx.Model(&FormFieldLayoutProp{}).
+			Where("form_field_id = ?", field.ID).
+			Update("sort_order", field.SortOrder).Error; err != nil {
 			return err
 		}
 		if len(props) == 0 {
@@ -1030,6 +1043,48 @@ func (s Service) UpdateField(ctx context.Context, fieldID uint64, req UpdateForm
 		return FormFieldItem{}, err
 	}
 	return toFieldItem(field, propsByFieldID[field.ID]), nil
+}
+
+func (s Service) ReorderDIYTableFields(ctx context.Context, diyTableID uint64, req ReorderFormFieldsRequest) ([]FormFieldItem, error) {
+	if _, err := s.findDIYTableByID(ctx, diyTableID); err != nil {
+		return nil, err
+	}
+
+	fieldIDs := uniqueUint64(req.FieldIDs)
+	if len(fieldIDs) == 0 || len(fieldIDs) != len(req.FieldIDs) {
+		return nil, ErrInvalidRequest
+	}
+
+	var count int64
+	if err := s.db.WithContext(ctx).Model(&FormField{}).
+		Where("deleted_at IS NULL AND diy_table_id = ? AND id IN ?", diyTableID, fieldIDs).
+		Count(&count).Error; err != nil {
+		return nil, err
+	}
+	if int(count) != len(fieldIDs) {
+		return nil, ErrFieldNotFound
+	}
+
+	if err := s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for index, fieldID := range fieldIDs {
+			sortOrder := index + 1
+			if err := tx.Model(&FormField{}).
+				Where("id = ? AND diy_table_id = ?", fieldID, diyTableID).
+				Update("sort_order", sortOrder).Error; err != nil {
+				return err
+			}
+			if err := tx.Model(&FormFieldLayoutProp{}).
+				Where("form_field_id = ?", fieldID).
+				Update("sort_order", sortOrder).Error; err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		return nil, err
+	}
+
+	return s.ListDIYTableFields(ctx, diyTableID)
 }
 
 func (s Service) ReplaceFields(ctx context.Context, formID uint64, req ReplaceFormFieldsRequest) ([]FormFieldItem, error) {

@@ -82,6 +82,7 @@ type AppAdminLayoutProps = {
   onCreateForm: (values: CreateFormValuesType) => void;
   onMoveForm: (formId: number, groupId: number | null) => void;
   onReorderGroups: (draggedGroupId: string, targetGroupId: string) => void;
+  onReorderFields: (draggedFieldId: number, targetFieldId: number) => void;
   onSaveBatchFields: () => void;
   onSaveFieldProperties: (values: FieldPropertyValuesType) => void;
   onSaveFormInfo: (values: FormInfoValuesType) => void;

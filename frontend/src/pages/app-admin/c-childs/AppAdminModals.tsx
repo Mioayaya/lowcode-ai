@@ -7,14 +7,12 @@ import {
   Modal,
   Select,
   Table,
-  Tabs,
 } from "@arco-design/web-react";
 import { IconPlus } from "@arco-design/web-react/icon";
 import type { TableColumnProps } from "@arco-design/web-react";
 import type { Dispatch, SetStateAction } from "react";
 import { fieldTypes } from "./constants";
 import type { IFormFieldItemType } from "../../../shared/api/appForm";
-import { fieldLayoutTabs } from "./constants";
 import type {
   BatchFieldRowType,
   CreateFieldValuesType,
@@ -122,7 +120,7 @@ export const AppAdminModals = ({
     </Modal>
 
     <Modal
-      title={selectedField ? `编辑字段属性：${selectedField.name}` : "编辑字段属性"}
+      title={selectedField ? `编辑字段：${selectedField.name}` : "编辑字段"}
       visible={propertyModalVisible}
       confirmLoading={propertySaving}
       style={{ width: 720 }}
@@ -142,39 +140,20 @@ export const AppAdminModals = ({
         >
           <Input placeholder="字段名称" />
         </Form.Item>
-        <Tabs>
-          {fieldLayoutTabs.map((layout) => (
-            <Tabs.TabPane key={layout.key} title={layout.label}>
-              <div className="app-admin-field-props">
-                <Form.Item
-                  field={`layoutProps.${layout.key}.sortOrder`}
-                  label="排序"
-                  rules={[{ required: true, message: "请输入排序" }]}
-                >
-                  <InputNumber min={1} precision={0} />
-                </Form.Item>
-                <Form.Item
-                  field={`layoutProps.${layout.key}.visible`}
-                  triggerPropName="checked"
-                >
-                  <Checkbox>查看</Checkbox>
-                </Form.Item>
-                <Form.Item
-                  field={`layoutProps.${layout.key}.editable`}
-                  triggerPropName="checked"
-                >
-                  <Checkbox>编辑</Checkbox>
-                </Form.Item>
-                <Form.Item
-                  field={`layoutProps.${layout.key}.required`}
-                  triggerPropName="checked"
-                >
-                  <Checkbox>必填</Checkbox>
-                </Form.Item>
-              </div>
-            </Tabs.TabPane>
-          ))}
-        </Tabs>
+        <Form.Item
+          field="type"
+          label="类型"
+          rules={[{ required: true, message: "请选择字段类型" }]}
+        >
+          <Select options={fieldTypes} />
+        </Form.Item>
+        <Form.Item
+          field="sortOrder"
+          label="排序"
+          rules={[{ required: true, message: "请输入排序" }]}
+        >
+          <InputNumber min={1} precision={0} />
+        </Form.Item>
       </Form>
     </Modal>
 

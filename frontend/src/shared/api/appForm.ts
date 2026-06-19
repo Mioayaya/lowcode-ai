@@ -126,6 +126,8 @@ export interface ICreateDetailTableRequestType {
 
 export interface IUpdateFormFieldRequestType {
   name: string;
+  type: string;
+  sortOrder: number;
   layoutProps?: IFieldLayoutPropType[];
 }
 
@@ -378,6 +380,21 @@ export const createDIYTableFieldApi = async (
       method: "POST",
       token,
       body: payload,
+    },
+  );
+};
+
+export const reorderDIYTableFieldsApi = async (
+  token: string,
+  diyTableId: number,
+  fieldIds: number[],
+) => {
+  return requestJson<IFormFieldItemType[]>(
+    `/api/diy-tables/${diyTableId}/fields/reorder`,
+    {
+      method: "PUT",
+      token,
+      body: { fieldIds },
     },
   );
 };

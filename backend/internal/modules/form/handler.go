@@ -52,6 +52,7 @@ func (h Handler) RegisterRoutes(router gin.IRoutes, authMiddleware gin.HandlerFu
 	router.POST("/forms/:id/detail-tables", authMiddleware, h.requireAppFormManage, h.createDetailTable)
 	router.GET("/diy-tables/:id/fields", authMiddleware, h.requireAppFormManage, h.listDIYTableFields)
 	router.POST("/diy-tables/:id/fields", authMiddleware, h.requireAppFormManage, h.createDIYTableField)
+	router.PUT("/diy-tables/:id/fields/reorder", authMiddleware, h.requireAppFormManage, h.reorderDIYTableFields)
 	router.PUT("/fields/:id", authMiddleware, h.requireAppFormManage, h.updateField)
 	router.PUT("/forms/:id/fields", authMiddleware, h.requireAppFormManage, h.replaceFields)
 
@@ -621,6 +622,26 @@ func (h Handler) updateField(ctx *gin.Context) {
 	}
 
 	result, err := h.service.UpdateField(ctx.Request.Context(), fieldID, req)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) reorderDIYTableFields(ctx *gin.Context) {
+	diyTableID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req ReorderFormFieldsRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	result, err := h.service.ReorderDIYTableFields(ctx.Request.Context(), diyTableID, req)
 	if err != nil {
 		h.writeError(ctx, err)
 		return
