@@ -50,7 +50,7 @@ export const AppAdminTopbarHeader = styled.header(({ theme }) => ({
     height: 34,
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 6,
-    background: theme.scheme === "dark" ? "#111827" : "#f8fafc",
+    background: theme.colors.surfaceMuted,
     overflow: "hidden",
   },
 
@@ -90,7 +90,7 @@ export const AppAdminWorkspaceSection = styled.section(({ theme }) => ({
   minWidth: 760,
   minHeight: 0,
   overflow: "hidden",
-  borderTop: `1px solid ${theme.scheme === "dark" ? "#1f2937" : "#eef2f7"}`,
+  borderTop: `1px solid ${theme.colors.divider}`,
 }));
 
 export const AppAdminPanelHeaderDiv = styled.div(({ theme }) => ({
@@ -179,7 +179,7 @@ export const AppAdminGroupListAside = styled.aside(({ theme }) => ({
 export const AppAdminFormListAside = styled.aside(({ theme }) => ({
   minHeight: 0,
   borderRight: `1px solid ${theme.colors.border}`,
-  background: theme.scheme === "dark" ? "#151f2d" : "#fbfcff",
+  background: theme.colors.surfaceMuted,
   overflow: "hidden",
 
   ".app-admin-form-list": {
@@ -340,7 +340,7 @@ export const AppAdminConfigMain = styled.main(({ theme }) => ({
     padding: 14,
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 6,
-    background: theme.scheme === "dark" ? "#151f2d" : "#f8fafc",
+    background: theme.colors.surfaceMuted,
   },
 
   ".app-admin-config__grid span": {
@@ -364,7 +364,7 @@ export const AppAdminConfigMain = styled.main(({ theme }) => ({
     height: 34,
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 6,
-    background: theme.scheme === "dark" ? "#111827" : "#f8fafc",
+    background: theme.colors.surfaceMuted,
   },
 
   ".app-admin-fields__tabs": {
@@ -494,7 +494,7 @@ export const AppAdminConfigMain = styled.main(({ theme }) => ({
     padding: 12,
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 8,
-    background: theme.scheme === "dark" ? "#151f2d" : "#f8fafc",
+    background: theme.colors.surfaceMuted,
   },
 
   ".app-admin-detail-list small, .app-admin-detail-list span, .app-admin-detail-empty": {

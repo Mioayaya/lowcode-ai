@@ -1,15 +1,8 @@
 import { Button, Form, Input, Message } from "@arco-design/web-react";
 import type { FormProps } from "@arco-design/web-react";
 import { Link, useNavigate } from "react-router-dom";
+import { MioAuthLayout } from "../../components/auth-layout";
 import { resetPasswordApi } from "../../shared/api/auth";
-import {
-  ResetPasswordCardSection,
-  ResetPasswordFooterDiv,
-  ResetPasswordHeroSection,
-  ResetPasswordPageDiv,
-  ResetPasswordPanelSection,
-  ResetPasswordWrapDiv,
-} from "./style";
 
 type ResetPasswordFormType = {
   account: string;
@@ -25,8 +18,7 @@ export const ResetPasswordPage = () => {
   ) => {
     if (values.password !== values.confirmPassword) {
       Message.warning({
-        content:
-          "\u4e24\u6b21\u8f93\u5165\u7684\u5bc6\u7801\u4e0d\u4e00\u81f4",
+        content: "两次输入的密码不一致",
         duration: 3000,
       });
       return;
@@ -38,87 +30,59 @@ export const ResetPasswordPage = () => {
         password: values.password,
       });
       Message.success({
-        content:
-          "\u5bc6\u7801\u5df2\u91cd\u7f6e\uff0c\u8bf7\u91cd\u65b0\u767b\u5f55",
+        content: "密码已重置，请重新登录",
         duration: 3000,
       });
       navigate("/login", { replace: true });
     } catch (error) {
       Message.error({
-        content:
-          error instanceof Error
-            ? error.message
-            : "\u91cd\u7f6e\u5931\u8d25",
+        content: error instanceof Error ? error.message : "重置失败",
         duration: 3000,
       });
     }
   };
 
   return (
-    <ResetPasswordPageDiv>
-      <ResetPasswordWrapDiv>
-        <ResetPasswordHeroSection>
-          <h1>Reset your password</h1>
-          <p>Use your username or email to set a new password.</p>
-        </ResetPasswordHeroSection>
-
-        <ResetPasswordCardSection>
-          <ResetPasswordPanelSection>
-            <Form<ResetPasswordFormType>
-              layout="vertical"
-              onSubmit={handleSubmit}
-              autoComplete="off"
-            >
-              <Form.Item
-                field="account"
-                label="Username or email address"
-                rules={[
-                  {
-                    required: true,
-                    message:
-                      "\u8bf7\u8f93\u5165\u7528\u6237\u540d\u6216\u90ae\u7bb1",
-                  },
-                ]}
-              >
-                <Input placeholder="Username or email address" size="large" />
-              </Form.Item>
-              <Form.Item
-                field="password"
-                label="New password"
-                rules={[
-                  {
-                    required: true,
-                    message: "\u8bf7\u8f93\u5165\u65b0\u5bc6\u7801",
-                  },
-                ]}
-              >
-                <Input.Password placeholder="New password" size="large" />
-              </Form.Item>
-              <Form.Item
-                field="confirmPassword"
-                label="Confirm password"
-                rules={[
-                  {
-                    required: true,
-                    message:
-                      "\u8bf7\u518d\u6b21\u8f93\u5165\u65b0\u5bc6\u7801",
-                  },
-                ]}
-              >
-                <Input.Password placeholder="Confirm password" size="large" />
-              </Form.Item>
-              <Button type="primary" htmlType="submit" size="large" long>
-                Reset password
-              </Button>
-            </Form>
-
-            <ResetPasswordFooterDiv>
-              <Link to="/login">Back to sign in</Link>
-              <Link to="/register">Create an account</Link>
-            </ResetPasswordFooterDiv>
-          </ResetPasswordPanelSection>
-        </ResetPasswordCardSection>
-      </ResetPasswordWrapDiv>
-    </ResetPasswordPageDiv>
+    <MioAuthLayout
+      title="重置密码"
+      description="输入用户名或邮箱，设置新密码。"
+      footer={
+        <>
+          <Link to="/login">返回登录</Link>
+          <Link to="/register">注册账号</Link>
+        </>
+      }
+    >
+      <Form<ResetPasswordFormType>
+        layout="vertical"
+        onSubmit={handleSubmit}
+        autoComplete="off"
+      >
+        <Form.Item
+          field="account"
+          label="用户名或邮箱"
+          rules={[{ required: true, message: "请输入用户名或邮箱" }]}
+        >
+          <Input placeholder="用户名或邮箱" size="large" />
+        </Form.Item>
+        <Form.Item
+          field="password"
+          label="新密码"
+          rules={[{ required: true, message: "请输入新密码" }]}
+        >
+          <Input.Password placeholder="新密码" size="large" />
+        </Form.Item>
+        <Form.Item
+          field="confirmPassword"
+          label="确认密码"
+          rules={[{ required: true, message: "请再次输入新密码" }]}
+        >
+          <Input.Password placeholder="确认密码" size="large" />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" size="large" long>
+          重置密码
+        </Button>
+      </Form>
+    </MioAuthLayout>
   );
 };

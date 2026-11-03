@@ -1,15 +1,8 @@
 import { Button, Form, Input, Message } from "@arco-design/web-react";
 import type { FormProps } from "@arco-design/web-react";
 import { Link, useNavigate } from "react-router-dom";
+import { MioAuthLayout } from "../../components/auth-layout";
 import { registerApi } from "../../shared/api/auth";
-import {
-  RegisterCardSection,
-  RegisterFooterDiv,
-  RegisterHeroSection,
-  RegisterPageDiv,
-  RegisterPanelSection,
-  RegisterWrapDiv,
-} from "./style";
 
 type RegisterFormType = {
   username: string;
@@ -32,62 +25,52 @@ export const RegisterPage = () => {
   };
 
   return (
-    <RegisterPageDiv>
-      <RegisterWrapDiv>
-        <RegisterHeroSection>
-          <h1>Create your account</h1>
-          <p>Join LowCode with username, email and password.</p>
-        </RegisterHeroSection>
-
-        <RegisterCardSection>
-          <RegisterPanelSection>
-            <Form<RegisterFormType>
-              layout="vertical"
-              onSubmit={handleSubmit}
-              autoComplete="off"
-            >
-              <Form.Item
-                field="username"
-                label="Username"
-                rules={[{ required: true, message: "请输入用户名" }]}
-              >
-                <Input placeholder="Username" size="large" />
-              </Form.Item>
-              <Form.Item
-                field="displayName"
-                label="Display name"
-                rules={[{ required: true, message: "请输入显示名称" }]}
-              >
-                <Input placeholder="Display name" size="large" />
-              </Form.Item>
-              <Form.Item
-                field="email"
-                label="Email address"
-                rules={[
-                  { required: true, message: "请输入邮箱" },
-                  { type: "email", message: "请输入有效邮箱" },
-                ]}
-              >
-                <Input placeholder="Email address" size="large" />
-              </Form.Item>
-              <Form.Item
-                field="password"
-                label="Password"
-                rules={[{ required: true, message: "请输入密码" }]}
-              >
-                <Input.Password placeholder="Password" size="large" />
-              </Form.Item>
-              <Button type="primary" htmlType="submit" size="large" long>
-                Create account
-              </Button>
-            </Form>
-
-            <RegisterFooterDiv>
-              <Link to="/login">Back to sign in</Link>
-            </RegisterFooterDiv>
-          </RegisterPanelSection>
-        </RegisterCardSection>
-      </RegisterWrapDiv>
-    </RegisterPageDiv>
+    <MioAuthLayout
+      title="注册账号"
+      description="填写用户名、邮箱和密码创建账号。"
+      panelWidth={440}
+      footer={<Link to="/login">返回登录</Link>}
+    >
+      <Form<RegisterFormType>
+        layout="vertical"
+        onSubmit={handleSubmit}
+        autoComplete="off"
+      >
+        <Form.Item
+          field="username"
+          label="用户名"
+          rules={[{ required: true, message: "请输入用户名" }]}
+        >
+          <Input placeholder="用户名" size="large" />
+        </Form.Item>
+        <Form.Item
+          field="displayName"
+          label="显示名称"
+          rules={[{ required: true, message: "请输入显示名称" }]}
+        >
+          <Input placeholder="显示名称" size="large" />
+        </Form.Item>
+        <Form.Item
+          field="email"
+          label="邮箱"
+          rules={[
+            { required: true, message: "请输入邮箱" },
+            { type: "email", message: "请输入有效邮箱" },
+          ]}
+        >
+          <Input placeholder="邮箱" size="large" />
+        </Form.Item>
+        <Form.Item
+          field="password"
+          label="密码"
+          rules={[{ required: true, message: "请输入密码" }]}
+        >
+          <Input.Password placeholder="密码" size="large" />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" size="large" long>
+          注册
+        </Button>
+      </Form>
+    </MioAuthLayout>
   );
 };

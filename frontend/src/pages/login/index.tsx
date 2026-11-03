@@ -7,14 +7,7 @@ import {
   selectIsAuthenticated,
   syncAuthThunk,
 } from "../../store/slices/authSlice";
-import {
-  LoginCardSection,
-  LoginFooterDiv,
-  LoginHeroSection,
-  LoginPageDiv,
-  LoginPanelSection,
-  LoginWrapDiv,
-} from "./style";
+import { MioAuthLayout } from "../../components/auth-layout";
 
 type LoginFormType = {
   account: string;
@@ -56,8 +49,8 @@ export const LoginPage = () => {
     } catch (error) {
       const message =
         getRejectedCode(error) === "INVALID_CREDENTIALS"
-          ? "\u8d26\u53f7\u6216\u5bc6\u7801\u9519\u8bef"
-          : getRejectedMessage(error) ?? "\u767b\u5f55\u5931\u8d25";
+          ? "账号或密码错误"
+          : getRejectedMessage(error) ?? "登录失败";
 
       Message.error({
         content: message,
@@ -67,57 +60,39 @@ export const LoginPage = () => {
   };
 
   return (
-    <LoginPageDiv>
-      <LoginWrapDiv>
-        <LoginHeroSection>
-          <h1>Sign in to LowCode</h1>
-          <p>Sign in with your username or email address.</p>
-        </LoginHeroSection>
-
-        <LoginCardSection>
-          <LoginPanelSection>
-            <Form<LoginFormType>
-              layout="vertical"
-              onSubmit={handleSubmit}
-              autoComplete="off"
-            >
-              <Form.Item
-                field="account"
-                label="Username or email address"
-                rules={[
-                  {
-                    required: true,
-                    message:
-                      "\u8bf7\u8f93\u5165\u7528\u6237\u540d\u6216\u90ae\u7bb1",
-                  },
-                ]}
-              >
-                <Input placeholder="Username or email address" size="large" />
-              </Form.Item>
-              <Form.Item
-                field="password"
-                label="Password"
-                rules={[
-                  {
-                    required: true,
-                    message: "\u8bf7\u8f93\u5165\u5bc6\u7801",
-                  },
-                ]}
-              >
-                <Input.Password placeholder="Password" size="large" />
-              </Form.Item>
-              <Button type="primary" htmlType="submit" size="large" long>
-                Sign in
-              </Button>
-            </Form>
-
-            <LoginFooterDiv>
-              <Link to="/register">Create an account</Link>
-              <Link to="/reset-password">Forgot password</Link>
-            </LoginFooterDiv>
-          </LoginPanelSection>
-        </LoginCardSection>
-      </LoginWrapDiv>
-    </LoginPageDiv>
+    <MioAuthLayout
+      title="登录"
+      description="使用用户名或邮箱登录。"
+      footer={
+        <>
+          <Link to="/register">注册账号</Link>
+          <Link to="/reset-password">忘记密码</Link>
+        </>
+      }
+    >
+      <Form<LoginFormType>
+        layout="vertical"
+        onSubmit={handleSubmit}
+        autoComplete="off"
+      >
+        <Form.Item
+          field="account"
+          label="用户名或邮箱"
+          rules={[{ required: true, message: "请输入用户名或邮箱" }]}
+        >
+          <Input placeholder="用户名或邮箱" size="large" />
+        </Form.Item>
+        <Form.Item
+          field="password"
+          label="密码"
+          rules={[{ required: true, message: "请输入密码" }]}
+        >
+          <Input.Password placeholder="密码" size="large" />
+        </Form.Item>
+        <Button type="primary" htmlType="submit" size="large" long>
+          登录
+        </Button>
+      </Form>
+    </MioAuthLayout>
   );
 };

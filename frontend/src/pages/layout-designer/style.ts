@@ -83,7 +83,7 @@ export const LayoutDesignerPageDiv = styled.div(({ theme }) => ({
     overflow: "auto",
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 6,
-    background: theme.scheme === "dark" ? "#111827" : "#f8fafc",
+    background: theme.colors.surfaceMuted,
     color: theme.colors.textSecondary,
     fontSize: 12,
     lineHeight: 1.6,
@@ -103,7 +103,7 @@ export const LayoutDesignerPageDiv = styled.div(({ theme }) => ({
     padding: "6px 8px",
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 6,
-    background: theme.scheme === "dark" ? "#151f2d" : "#f8fafc",
+    background: theme.colors.surfaceMuted,
     color: theme.colors.textSecondary,
     cursor: "pointer",
     textAlign: "left",
@@ -134,7 +134,7 @@ export const LayoutDesignerPageDiv = styled.div(({ theme }) => ({
     minHeight: 0,
     padding: 18,
     overflow: "auto",
-    background: theme.scheme === "dark" ? "#0f172a" : "#f8fafc",
+    background: theme.colors.surfaceMuted,
   },
 
   ".layout-designer__surface": {
@@ -158,7 +158,7 @@ export const LayoutDesignerPageDiv = styled.div(({ theme }) => ({
     padding: "10px 12px",
     border: `1px solid ${theme.colors.border}`,
     borderRadius: 8,
-    background: theme.scheme === "dark" ? "#151f2d" : "#ffffff",
+    background: theme.colors.panelBg,
     cursor: "pointer",
   },
 
