@@ -1249,6 +1249,24 @@ func (s Service) UpsertLayout(ctx context.Context, formID uint64, layoutType str
 	return toLayoutItem(layout, layoutType), nil
 }
 
+func (s Service) UpdateLayout(ctx context.Context, layoutID uint64, req UpsertFormLayoutRequest) (FormLayoutItem, error) {
+	layout, err := s.findLayoutByID(ctx, layoutID)
+	if err != nil {
+		return FormLayoutItem{}, err
+	}
+	if !isJSONObject(req.Schema) {
+		return FormLayoutItem{}, ErrInvalidRequest
+	}
+
+	layout.SchemaJSON = req.Schema
+	layout.IsInitialized = true
+	if err := s.db.WithContext(ctx).Save(&layout).Error; err != nil {
+		return FormLayoutItem{}, err
+	}
+
+	return toLayoutItem(layout, primaryLayoutType(layout)), nil
+}
+
 func (s Service) InitializeLayout(ctx context.Context, layoutID uint64) (FormLayoutItem, error) {
 	layout, err := s.findLayoutByID(ctx, layoutID)
 	if err != nil {

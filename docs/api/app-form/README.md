@@ -236,6 +236,22 @@
 
 ## Layouts
 
+### `GET /api/forms/:id/layouts`
+
+获取表单下的布局列表。返回布局名称、角色标记、初始化状态、更新时间和 `schema`。
+
+### `POST /api/forms/:id/layouts`
+
+创建普通布局。
+
+请求体：
+
+```json
+{
+  "name": "布局 2"
+}
+```
+
 ### `GET /api/forms/:id/layouts/:layoutType`
 
 获取指定布局。
@@ -254,6 +270,29 @@
 创建或更新指定布局。
 
 请求示例：`examples/layout-upsert.request.json`
+
+### `PUT /api/layouts/:id`
+
+按布局 ID 保存布局 schema。布局设计器使用该接口保存普通布局或特殊角色布局。
+
+请求体：
+
+```json
+{
+  "schema": {
+    "version": 1,
+    "widgets": []
+  }
+}
+```
+
+### `PUT /api/layouts/:id/initialize`
+
+初始化布局，并将 `isInitialized` 标记为 `true`。
+
+### `PUT /api/layouts/:id/roles/:layoutType`
+
+设置布局角色。后端会重新计算角色互斥和默认兜底规则。
 
 ## Views
 

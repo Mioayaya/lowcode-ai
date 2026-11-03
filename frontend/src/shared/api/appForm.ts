@@ -386,6 +386,18 @@ export const setFormLayoutRoleApi = async (
   );
 };
 
+export const updateFormLayoutSchemaApi = async (
+  token: string,
+  layoutId: number,
+  schema: unknown,
+) => {
+  return requestJson<IFormLayoutItemType>(`/api/layouts/${layoutId}`, {
+    method: "PUT",
+    token,
+    body: { schema },
+  });
+};
+
 export const getDIYTablesApi = async (token: string, formId: number) => {
   return requestJson<IDIYTableItemType[]>(`/api/forms/${formId}/diy-tables`, {
     token,

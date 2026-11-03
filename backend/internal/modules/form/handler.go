@@ -60,6 +60,7 @@ func (h Handler) RegisterRoutes(router gin.IRoutes, authMiddleware gin.HandlerFu
 	router.POST("/forms/:id/layouts", authMiddleware, h.requireAppFormManage, h.createLayout)
 	router.GET("/forms/:id/layouts/:layoutType", authMiddleware, h.requireAppFormManage, h.getLayout)
 	router.PUT("/forms/:id/layouts/:layoutType", authMiddleware, h.requireAppFormManage, h.upsertLayout)
+	router.PUT("/layouts/:id", authMiddleware, h.requireAppFormManage, h.updateLayout)
 	router.PUT("/layouts/:id/initialize", authMiddleware, h.requireAppFormManage, h.initializeLayout)
 	router.PUT("/layouts/:id/roles/:layoutType", authMiddleware, h.requireAppFormManage, h.setLayoutRole)
 
@@ -734,6 +735,26 @@ func (h Handler) upsertLayout(ctx *gin.Context) {
 	}
 
 	result, err := h.service.UpsertLayout(ctx.Request.Context(), formID, ctx.Param("layoutType"), req)
+	if err != nil {
+		h.writeError(ctx, err)
+		return
+	}
+	response.OK(ctx, result)
+}
+
+func (h Handler) updateLayout(ctx *gin.Context) {
+	layoutID, ok := parseIDParam(ctx, "id")
+	if !ok {
+		return
+	}
+
+	var req UpsertFormLayoutRequest
+	if err := ctx.ShouldBindJSON(&req); err != nil {
+		response.Error(ctx, http.StatusBadRequest, "INVALID_REQUEST", err.Error())
+		return
+	}
+
+	result, err := h.service.UpdateLayout(ctx.Request.Context(), layoutID, req)
 	if err != nil {
 		h.writeError(ctx, err)
 		return

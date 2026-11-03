@@ -89,7 +89,7 @@ Password details:
 
 ## Permission Model
 
-The project currently uses five coarse-grained backend permissions for the admin console.
+The project currently uses four active coarse-grained backend permissions plus one reserved workflow permission for the admin console.
 They are intentionally simple for the early phase and can be split later when the product needs finer control.
 
 | Code | Name | Meaning |
@@ -97,7 +97,7 @@ They are intentionally simple for the early phase and can be split later when th
 | `admin:rbac:manage` | 管理角色权限 | Can add/edit permissions, roles, and user-role assignments. |
 | `builder:app_form:manage` | 管理表单和应用 | Can create, edit, and delete forms and applications. |
 | `builder:action_flow:manage` | 管理动作流 | Can create, edit, and delete action flows. |
-| `builder:workflow:manage` | 管理审批流 | Can create, edit, and delete approval workflows. |
+| `builder:workflow:manage` | 预留审批流 | Reserved for future approval-workflow features. |
 | `admin:console:view` | 查看后台 | Can enter and view backend administration pages. |
 
 Super permission:
@@ -110,7 +110,7 @@ Built-in role:
 
 | Code | Name | Notes |
 | --- | --- | --- |
-| `system_admin` | 系统管理员 | Bound to `system:admin:all` and all five coarse permissions. This role cannot be deleted. |
+| `system_admin` | 系统管理员 | Bound to `system:admin:all` and the seeded coarse permissions. This role cannot be deleted. |
 
 Frontend guidance:
 
@@ -118,7 +118,7 @@ Frontend guidance:
 - Use `admin:rbac:manage` to show role, permission, and user-role management pages.
 - Use `builder:app_form:manage` for form and application builder features.
 - Use `builder:action_flow:manage` for action-flow builder features.
-- Use `builder:workflow:manage` for approval workflow builder features.
+- Use `builder:workflow:manage` only for future approval-workflow features; it is not part of the current delivery scope.
 - Treat `system:admin:all` as superuser access.
 
 ## Implemented Endpoints
@@ -617,8 +617,13 @@ Request body:
 ### Form Layouts
 
 ```text
+GET /api/forms/{id}/layouts
+POST /api/forms/{id}/layouts
 GET /api/forms/{id}/layouts/{layoutType}
 PUT /api/forms/{id}/layouts/{layoutType}
+PUT /api/layouts/{id}
+PUT /api/layouts/{id}/initialize
+PUT /api/layouts/{id}/roles/{layoutType}
 ```
 
 Allowed `layoutType` values:

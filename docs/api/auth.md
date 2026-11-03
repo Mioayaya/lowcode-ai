@@ -116,7 +116,7 @@ The project currently uses these coarse backend permissions:
 | `admin:rbac:manage` | Manage permissions, roles, and user-role assignments. |
 | `builder:app_form:manage` | Manage forms and applications. |
 | `builder:action_flow:manage` | Manage action flows. |
-| `builder:workflow:manage` | Manage approval workflows. |
+| `builder:workflow:manage` | Reserved for future approval-workflow features. |
 | `admin:console:view` | View and enter the backend console. |
 | `system:admin:all` | Super permission. Grants all backend privileges. |
 
